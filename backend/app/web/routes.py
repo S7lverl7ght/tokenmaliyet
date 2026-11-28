@@ -1401,9 +1401,6 @@ def robots():
             "Disallow: /*?models=\n"
             "Disallow: /*?from=\n"
             "Disallow: /*?topic=\n"
-            # Alias model sayfalari ('~...-latest'): gercek modelin kopyasi.
-            # Kullaniciya acik kalir, arama motoruna kapali.
-            "Disallow: /modeller/*latest\n"
             "\n"
             f"Sitemap: {SITE_URL}/sitemap.xml\n"
             f"# RSS: fiyat hareketleri akisi\n"
@@ -1520,6 +1517,7 @@ def sitemap(db: Session = Depends(get_session)) -> Response:
     urls += [
         "/en/fiyatlar", "/en/hesaplayici", "/en/hesaplayici/ses-maliyeti", "/en/karsilastir",
         "/en/token-sayaci", "/en/gpu-maliyetleri", "/en/hakkinda",
+        "/try/fiyatlar", "/try/gpu-maliyetleri", "/en/try/fiyatlar", "/en/try/gpu-maliyetleri",
     ]
 
     # MODEL SAYFALARI — 28.11.2026'da genisletildi.

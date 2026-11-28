@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% set nav = 'gpu' %}
 {% block title %}{{ 'GPU rental costs — hourly comparison' if lang == 'en' else 'GPU kiralama — saatlik fiyat karşılaştırma' }} | {{ site_name }}{% endblock %}
-{% block description %}H100, H200, B200, A100 ve RTX GPU kiralama fiyatları: Runpod, Vast.ai, DataCrunch, Lambda ve Hyperstack saatlik ücretleri, kaynak ve gözlem tarihiyle.{% endblock %}
+{% block description %}{{ 'H100, H200, B200, A100 and RTX GPU rental prices: hourly rates from Runpod, Vast.ai, DataCrunch, Lambda and Hyperstack with source links.' if lang == 'en' else 'H100, H200, B200, A100 ve RTX GPU kiralama fiyatları: Runpod, Vast.ai, DataCrunch, Lambda ve Hyperstack saatlik ücretleri, kaynak ve gözlem tarihiyle.' }}{% endblock %}
 
 {% block content %}
 <div class="container">

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% set nav = 'karsilastir' %}
 {% block title %}{{ 'Model comparison — cost' if lang == 'en' else 'Model karşılaştırma — maliyet' }}{% if selected %} · {{ selected|length }} {{ 'models' if lang == 'en' else 'model' }}{% endif %} | {{ site_name }}{% endblock %}
-{% block description %}2 ile 4 AI modelini aynı token hacmiyle karşılaştırın. Aylık USD ve TRY maliyeti, birim fiyatlar ve fark. Kalite/gecikme ölçülmez.{% endblock %}
+{% block description %}{{ 'Compare 2 to 4 AI models at the same token volume. Monthly USD and TRY cost, unit prices and difference. Quality/latency not measured.' if lang == 'en' else '2 ile 4 AI modelini aynı token hacmiyle karşılaştırın. Aylık USD ve TRY maliyeti, birim fiyatlar ve fark. Kalite/gecikme ölçülmez.' }}{% endblock %}
 
 {% block content %}
 <div class="container">

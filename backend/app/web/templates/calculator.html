@@ -13,7 +13,7 @@
     <span class="text-xs text-muted">{{ 'Preset:' if lang == 'en' else 'Hazır senaryo:' }}</span>
     {% for s in scenarios %}
     <a class="chip" href="/hesaplayici?in={{ s.inp }}&out={{ s.out }}&from={{ f['from'] }}&to={{ f['to'] }}"
-       title="{{ s.note }}">{{ s.label }}</a>
+       rel="nofollow" title="{{ s.note }}">{{ s.label }}</a>
     {% endfor %}
   </div>
 

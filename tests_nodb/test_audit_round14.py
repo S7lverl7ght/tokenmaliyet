@@ -124,3 +124,23 @@ def test_most_model_pages_are_indexable():
     assert total > 100, f"model sayfasi az: {total}"
     ratio = (total - noindex) / total
     assert ratio > 0.9, f"indekslenebilir oran dusuk: {ratio:.0%} ({noindex}/{total} noindex)"
+
+
+def test_robots_does_not_block_latest_models_in_sitemap():
+    """Gercek -latest modelleri sitemap'teyken robots ile engellenmemeli."""
+    src = ROUTES.read_text(encoding="utf-8")
+    assert "Disallow: /modeller/*latest" not in src
+
+
+def test_try_variants_in_sitemap():
+    """Indekslenebilir /try/ sayfalari sitemap'te olmali."""
+    src = ROUTES.read_text(encoding="utf-8")
+    for p in ("/try/fiyatlar", "/try/gpu-maliyetleri", "/en/try/fiyatlar", "/en/try/gpu-maliyetleri"):
+        assert f'"{p}"' in src
+
+
+def test_middleware_www_root_single_hop():
+    src = (FUNCS / "_middleware.js").read_text(encoding="utf-8")
+    assert 'url.pathname === "/"' in src
+    assert '"/hesaplayici/"' in src
+

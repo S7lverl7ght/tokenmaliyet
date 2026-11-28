@@ -10,7 +10,7 @@
     <nav aria-label="{{ 'Breadcrumb' if lang == 'en' else 'Sayfa yolu' }}">
       <ol class="breadcrumb">
         <li><a href="/fiyatlar">{{ 'Prices' if lang == 'en' else 'Fiyatlar' }}</a></li>
-        <li><a href="/fiyatlar?provider={{ primary.provider_slug }}">{{ provider_label }}</a></li>
+        <li><a href="/fiyatlar?provider={{ primary.provider_slug }}" rel="nofollow">{{ provider_label }}</a></li>
         <li aria-current="page">{{ primary.name }}</li>
       </ol>
     </nav>
@@ -169,9 +169,9 @@
         <h2 style="font-size:var(--fs-h3)">{{ 'Bu modeli karşılaştır' if lang == 'en' else 'Bu modeli karşılaştır' }}</h2>
         <p class="help mt-2">Aylık token hacminizi girip başka bir modelle maliyet farkını görün.</p>
         <p class="mt-4">
-          <a class="btn" href="/hesaplayici?from={{ primary.provider_slug }}%7C{{ primary.slug }}">Hesaplayıcıya ekle</a>
+          <a class="btn" href="/hesaplayici?from={{ primary.provider_slug }}%7C{{ primary.slug }}" rel="nofollow">Hesaplayıcıya ekle</a>
         </p>
-        <p class="mt-3"><a href="/karsilastir?models={{ primary.provider_slug }}%7C{{ primary.slug }}" class="text-sm">Karşılaştırma sayfasında aç</a></p>
+        <p class="mt-3"><a href="/karsilastir?models={{ primary.provider_slug }}%7C{{ primary.slug }}" rel="nofollow" class="text-sm">Karşılaştırma sayfasında aç</a></p>
       </div>
 
       <div class="surface surface-pad">

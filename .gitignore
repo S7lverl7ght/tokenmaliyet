@@ -15,6 +15,7 @@ _*.txt
 _*.json
 _*.js
 !**/__init__.py
+!functions/_middleware.js
 
 # Test artefaktlari (ekran goruntuleri, gecici json)
 _*.png

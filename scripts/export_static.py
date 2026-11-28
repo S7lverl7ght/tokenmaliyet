@@ -88,28 +88,41 @@ def main() -> int:
     # /fiyatlar tablosunda 50 model baglantisi var ama yalnizca 44 sayfa uretiliyordu;
     # 17 baglanti 404 donuyordu. Artik ONCE indekslenebilir 60 model, SONRA tabloda
     # gorunen tum modeller (noindex) uretilir. Boylece statik sitede kirik link kalmaz.
+    # 28.11.2026: indeksleme kurali icerige baglandi (routes.model_page ile ayni).
+    # Fiyati olan her model sayfasi uretilir VE indekslenir; alias'lar haric.
+    # SLUG BAZINDA birlesik kume: ayni modelin bircok varyanti olabiliyor
+    # (or. kimi-k3 fiyatsiz + kimi-k3 batch fiyatli). Sitemap ve noindex karari
+    # SLUG bazinda verilmeli, varyant bazinda degil; aksi halde
+    # "sitemap'te var ama sayfa noindex" tutarsizligi cikar.
     written_models: set[str] = set()
+    indexed_models = 0
     with SessionLocal() as db:
         all_rows = queries.price_rows(db)
-        # 1) indekslenebilir modeller (sitemap ile ayni kume)
-        ordered = [r for r in all_rows if dm.is_indexable(r)][:60]
-        # 2) tabloda gorunen geri kalan modeller (alias olmayanlar), sayfa 404 vermesin
-        ordered += [r for r in all_rows if not dm.is_indexable(r) and not r.is_alias]
 
-        for row in ordered:
-            key = f"{row.provider_slug}/{row.slug}"
-            if key in written_models:
+        by_slug: dict[str, list] = {}
+        for r in all_rows:
+            if r.is_alias:
                 continue
-            resp = client.get(f"/modeller/{row.provider_slug}/{row.slug}")
+            by_slug.setdefault(f"{r.provider_slug}/{r.slug}", []).append(r)
+
+        def _has_price(vs) -> bool:
+            return any(v.dim("input") is not None and v.dim("output") is not None for v in vs)
+
+        # Fiyatli slug'lar once (indekslenir), sonra fiyatsizlar (noindex, kirik link olmasin)
+        ordered = sorted(by_slug.items(), key=lambda kv: (not _has_price(kv[1]), kv[0]))
+        for key, vs in ordered:
+            resp = client.get(f"/modeller/{key}")
             if resp.status_code != 200:
                 continue
-            target = DIST / "modeller" / row.provider_slug / row.slug / "index.html"
+            target = DIST / "modeller" / key / "index.html"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(resp.text, encoding="utf-8")
             written_models.add(key)
+            if _has_price(vs):
+                indexed_models += 1
 
     print(f"[ok] {len(written_models)} model sayfasi uretildi"
-          f" (indekslenebilir: {sum(1 for r in ordered if dm.is_indexable(r))})")
+          f" (indekslenebilir: {indexed_models})")
 
     # Programatik GPU detay sayfalari (rapor 4. tur bolum 4: /gpu/<slug>)
     # Onemli: bu sayfalar KENDI canonical'ini ve index iznini almali.

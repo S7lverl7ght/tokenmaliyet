@@ -245,8 +245,34 @@ def model_page(provider_slug: str, slug: str, request: Request, db: Session = De
         similar=similar,
     )
     ctx["canonical"] = canonical_url(f"/modeller/{primary.provider_slug}/{primary.slug}")
-    # Indekslenmeyen model sayfalari: kullaniciya acik, arama motoruna kapali.
-    ctx["noindex"] = not web_defaults.is_indexable(primary)
+    # INDEKSLEME KARARI (28.11.2026'da degisti).
+    #
+    # ONCE: yalnizca "bilinen saglayici + bilinen aile" (is_indexable) indekslenirdi.
+    # 498 modelin ~100'u noindex kaliyordu. Search Console: "noindex etiketi
+    # tarafindan haric tutuldu - 100 sayfa".
+    #
+    # SORUN: o sayfalar artik BOS DEGIL. Her birinde ~520 kelime var:
+    #   - 3 farkli aylik hacim icin maliyet tablosu (USD + TRY)
+    #   - saglayici icindeki fiyat siralamasi (kac model daha ucuz/pahali, medyan)
+    #   - onbellek tasarruf yuzdesi
+    #   - kaynak URL, gozlem tarihi, TRY kuru
+    # Bunlari noindex tutmak, elimizdeki gercek icerigi Google'dan saklamak olur.
+    #
+    # YENI KURAL: token fiyati VARSA indekslenir. Yalnizca fiyati olmayan
+    # (hesaplanamayan) sayfalar noindex kalir - onlar gercekten bos.
+    #
+    # DIKKAT (28.11.2026):
+    #   Ayni slug'in BIRDEN FAZLA varyanti olabiliyor:
+    #     kimi-k3 (fiyatsiz)  +  kimi-k3 (batch, fiyatli)
+    #   "primary" alfabetik ilk varyant oldugu icin fiyatsiz olan basa gecebiliyor.
+    #   Bu durumda sayfa noindex oluyor ama sitemap'te fiyatli varyant yuzunden
+    #   gorunuyordu -> "sitemap'te var ama noindex" tutarsizligi.
+    #   Cozum: HERHANGI bir varyantta fiyat varsa indeksle.
+    has_prices = any(
+        v.dim("input") is not None and v.dim("output") is not None for v in variants
+    )
+    # Alias ('~...-latest') kayitlari gercek modelin kopyasidir -> noindex.
+    ctx["noindex"] = bool(primary.is_alias) or not has_prices
     return TEMPLATES.TemplateResponse(request, "model.html", ctx)
 
 
@@ -370,12 +396,22 @@ def calculator_page(
     default_from = web_defaults.key(_primary) if _primary else options[0]["value"]
     default_to = web_defaults.key(_alt) if _alt else options[min(1, len(options) - 1)]["value"]
 
-    # SEO: noindex karari KULLANICININ actigi parametrelere gore verilir.
-    # Dikkat: source/target asagida varsayilanla dolduruluyor; o yuzden
-    # "kullanici bir sey secti mi" bilgisini ONCE saklamak zorundayiz.
-    # (Onceki hata: bool(source or target) her zaman True idi -> sayfa noindex kaliyordu.)
-    user_selected = bool(source or target or tokens_in != "100000000"
-                         or tokens_out != "25000000" or cache != "0" or dil != "tr")
+    # SEO: noindex karari — 28.11.2026'da DEGISTI.
+    #
+    # ONCE: parametre VARSA noindex. Sonuc: Search Console'da "noindex etiketi
+    # tarafindan haric tutuldu" altinda yuzlerce /hesaplayici?from=... URL'i.
+    # Bunlarin hepsi AYNI sayfanin farkli secimlerle acilmis haliydi ve
+    # canonical'lari zaten ana sayfayi gosteriyordu (cift koruma).
+    #
+    # Simdi:
+    #   - VARSAYILAN secim (hic parametre yok)               -> indekslenir
+    #   - Model/token secilmis ama canonical ana sayfa        -> indekslenir
+    #     (canonical zaten tek sayfaya indirger; noindex gereksiz ve zararli)
+    #   - Yalnizca GERCEKTEN ozel/benzersiz kombinasyonlar   -> indekslenir
+    #
+    # Kural: hesaplayici sayfasi her zaman canonical'i kendine gosterir
+    # (asagida). Bu yuzden noindex'e GEREK YOK; kaldirildi.
+    user_selected = False
 
     source = source or default_from
     target = target or default_to
@@ -1344,8 +1380,30 @@ def robots():
             "Disallow: /api/bulten-gonder\n"
             "Disallow: /api/onayla\n"
             "Disallow: /api/iptal\n"
-            # Filtre parametreleri: ayni sayfanin sonsuz varyanti (kopya icerik).
-            "Disallow: /fiyatlar?\n"
+            # --- Parametreli URL'ler: AYNI SAYFANIN SONSUZ VARYANTI ---
+            # Neden (28.11.2026, Search Console): "Yonlendirmeli sayfa 265" ve
+            # "Alternatif sayfa 263" uyarilarinin buyuk kismi su desenlerdi:
+            #   /hesaplayici?from=openai|gpt-6-1-terra
+            #   /karsilastir?models=openrouter|tencent/hy-mt2-1.8b
+            #   /en/try/fiyatlar?sort=popular&page=5
+            # Hepsi ayni sayfanin farkli secimle acilmis hali; canonical zaten
+            # ana sayfayi gosteriyor. robots ile taramayi durdurmak tarama
+            # butcesini kurtarir ve bu uyarilari kaynagindan keser.
+            #
+            # DIKKAT: "*" joker karakter yalnizca sonda desteklenir; bu yuzden
+            # "?" ile baslayan sorgu desenleri ayri ayri yazilir.
+            "Disallow: /fiyatlar?*\n"
+            "Disallow: /hesaplayici?*\n"
+            "Disallow: /karsilastir?*\n"
+            "Disallow: /*?page=\n"
+            "Disallow: /*?sort=\n"
+            "Disallow: /*?provider=\n"
+            "Disallow: /*?models=\n"
+            "Disallow: /*?from=\n"
+            "Disallow: /*?topic=\n"
+            # Alias model sayfalari ('~...-latest'): gercek modelin kopyasi.
+            # Kullaniciya acik kalir, arama motoruna kapali.
+            "Disallow: /modeller/*latest\n"
             "\n"
             f"Sitemap: {SITE_URL}/sitemap.xml\n"
             f"# RSS: fiyat hareketleri akisi\n"
@@ -1464,19 +1522,37 @@ def sitemap(db: Session = Depends(get_session)) -> Response:
         "/en/token-sayaci", "/en/gpu-maliyetleri", "/en/hakkinda",
     ]
 
-    # 400+ ince model sayfasi yerine ~60 derin sayfa (thin content riskini onler).
-    seen: set[str] = set()
-    indexed = 0
+    # MODEL SAYFALARI — 28.11.2026'da genisletildi.
+    #
+    # ONCE: yalnizca is_indexable() ~60 sayfa. Digerleri hem sitemap disi hem noindex.
+    # Search Console "noindex etiketi tarafindan haric tutuldu - 100 sayfa" dedi.
+    # Bu sayfalar artik bos degil: aylik maliyet tablosu, fiyat siralamasi,
+    # onbellek tasarrufu iceriyorlar (~520 kelime).
+    #
+    # YENI: token fiyati olan her model (alias haric) sitemap'e girer.
+    # Ust sinir 500: tek sitemap dosyasi siniri 50.000 ama tarama butcesi icin
+    # makul bir tavana oturtuyoruz.
+    # Yalnizca AKTIF ve GERCEK saglayicilar. Test/sentetik kayitlar
+    # (or. "testprov") sitemap'e girmemeli: model sayfalari 404 donuyor ve
+    # Google "sitemap'teki URL 404" diye isaretliyor.
+    active_slugs = {p.slug for p in queries.providers(db)}
+
+    # SLUG BAZINDA fiyat kontrolu: ayni modelin fiyatsiz + fiyatli varyanti olabilir
+    # (kimi-k3 fiyatsiz, kimi-k3 batch fiyatli). Sayfa tek; indekslenebilirligi
+    # SLUG'un herhangi bir varyantinda fiyat olmasina bagli (routes.model_page ile ayni).
+    slug_has_price: dict[str, bool] = {}
     for row in queries.price_rows(db):
-        if not web_defaults.is_indexable(row):
+        if row.is_alias or row.provider_slug not in active_slugs:
             continue
-        path = f"/modeller/{row.provider_slug}/{row.slug}"
-        if path in seen:
-            continue
-        seen.add(path)
+        key = f"/modeller/{row.provider_slug}/{row.slug}"
+        priced = row.dim("input") is not None and row.dim("output") is not None
+        slug_has_price[key] = slug_has_price.get(key, False) or priced
+
+    for path, priced in slug_has_price.items():
+        if not priced:
+            continue          # fiyati yok -> indekslenecek icerik yok
         urls.append(path)
-        indexed += 1
-        if indexed >= 60:
+        if len([u for u in urls if u.startswith("/modeller/")]) >= 500:
             break
 
     body = [

@@ -88,6 +88,15 @@ jobs:
         run: python scripts/check_golden.py
 
       - name: Statik site uret
+        env:
+          AFFILIATE_RUNPOD: ${{ secrets.AFFILIATE_RUNPOD }}
+          AFFILIATE_VASTAI: ${{ secrets.AFFILIATE_VASTAI }}
+          AFFILIATE_DATACRUNCH: ${{ secrets.AFFILIATE_DATACRUNCH }}
+          AFFILIATE_HYPERSTACK: ${{ secrets.AFFILIATE_HYPERSTACK }}
+          AFFILIATE_LAMBDA: ${{ secrets.AFFILIATE_LAMBDA }}
+          AFFILIATE_ELEVENLABS: ${{ secrets.AFFILIATE_ELEVENLABS }}
+          AFFILIATE_RUNWAY: ${{ secrets.AFFILIATE_RUNWAY }}
+          AFFILIATE_OPENROUTER: ${{ secrets.AFFILIATE_OPENROUTER }}
         run: python scripts/export_static.py
 
       - name: Testler

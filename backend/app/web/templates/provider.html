@@ -16,10 +16,10 @@
     <p class="lede">
       {% if lang == 'en' %}
       Verified list prices for {{ models|length }} {{ provider.name }} models ({{ 'marketplace channel' if is_marketplace else 'official direct API' }}).
-      Every row is read from <a href="{{ provider.pricing_url }}" target="_blank" rel="noopener nofollow">{{ provider.pricing_url }}</a> and converted with the {{ fx_date or 'latest' }} USD/TRY rate.
+      Every row is read from <a href="{{ pricing_url or provider.pricing_url }}" target="_blank" rel="noopener nofollow">{{ provider.pricing_url }}</a> and converted with the {{ fx_date or 'latest' }} USD/TRY rate.
       {% else %}
       {{ provider.name }} için doğrulanmış {{ models|length }} model fiyatı ({{ 'pazaryeri kanalı' if is_marketplace else 'resmî doğrudan API' }}).
-      Tüm satırlar <a href="{{ provider.pricing_url }}" target="_blank" rel="noopener nofollow">{{ provider.pricing_url }}</a> kaynağından okunur ve {{ fx_date or 'güncel' }} tarihli USD/TRY kuru ile gösterilir.
+      Tüm satırlar <a href="{{ pricing_url or provider.pricing_url }}" target="_blank" rel="noopener nofollow">{{ provider.pricing_url }}</a> kaynağından okunur ve {{ fx_date or 'güncel' }} tarihli USD/TRY kuru ile gösterilir.
       {% endif %}
     </p>
     <div class="meta">

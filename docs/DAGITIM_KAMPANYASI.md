@@ -60,3 +60,22 @@ Search Console'da `http://` ve `www.` sürümlerinin hâlâ tıklama/yönlendirm
 2. **There's An AI For That (TAAFT)** & **Futurepedia**
 3. **GitHub Awesome Lists** (`awesome-llm-tools`, `awesome-ai-tools` depolarına ücretsiz JSON API kaynağı olarak PR)
 4. **Dev.to / Medium** teknik yazı: `"Why Non-English Prompts Cost 2.3x More on LLM APIs (Benchmarked Across 450+ Models)"`
+
+---
+
+## 4. Affiliate / Gelir Ortaklığı Bağlama (Kodda Altyapı Hazır)
+
+`backend/app/web/affiliate.py`, `media_cost.py`, `routes.py` (`gpu-maliyetleri`, `saglayici/<slug>`) ve `.github/workflows/refresh.yml` şu secret'ları otomatik olarak çıkış linklerine ekler:
+
+| Platform | Komisyon / Model | GitHub Secret Adı | Örnek Değer |
+| --- | --- | --- | --- |
+| **ElevenLabs** (PartnerStack) | İlk 12 ay **%22** yinelenen nakit komisyon | `AFFILIATE_ELEVENLABS` | `ps_partner=xxx` |
+| **RunPod** (PartnerStack / Ref) | %10 nakit (PartnerStack) veya %3–5 kredi | `AFFILIATE_RUNPOD` | `ref=xxx` |
+| **Vast.ai** | Ömür boyu harcamanın **%3'ü** (%75 nakit çekilebilir) | `AFFILIATE_VASTAI` | `ref=xxx` |
+| **Runway** (Runway Rewards) | Ücretli plan başına ~\$15 sabit ödül | `AFFILIATE_RUNWAY` | `via=xxx` |
+| **DataCrunch / Hyperstack / Lambda** | Sağlayıcı partner kodunuz | `AFFILIATE_DATACRUNCH` / `AFFILIATE_HYPERSTACK` / `AFFILIATE_LAMBDA` | `ref=xxx` |
+
+**Nasıl Aktif Edilir (2 dakika):**
+1. Yukarıdaki panellerden size özel referans parametresini alın.
+2. GitHub → `S7lverl7ght/tokenmaliyet` → **Settings → Secrets and variables → Actions → New repository secret** ile yukarıdaki isimde ekleyin (`ref=...` biçiminde).
+3. Sonraki `Veri yenile ve yayinla` çalışmasında tüm `/gpu-maliyetleri/`, `/hesaplayici/ses-maliyeti/` ve `/saglayici/<slug>/` linklerine otomatik eklenir.

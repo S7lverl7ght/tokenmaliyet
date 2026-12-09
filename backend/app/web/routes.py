@@ -199,6 +199,7 @@ def provider_page(provider_slug: str, request: Request, db: Session = Depends(ge
     ctx = base_context(
         db, request, nav="fiyatlar",
         provider=prov,
+        pricing_url=with_affiliate(prov.pricing_url, prov.slug),
         models=all_rows,
         min_input=min_input,
         median_input=median_input,

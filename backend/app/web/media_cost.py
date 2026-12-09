@@ -66,7 +66,8 @@ def options_for(group: str) -> list[dict]:
     """Select icin {value, label} listesi."""
     return [
         {"value": p.key, "label": f"{p.provider} · {p.model}", "unit": p.unit,
-         "usd_per_unit": p.usd_per_unit, "note": p.note, "source": p.source}
+         "usd_per_unit": p.usd_per_unit, "note": p.note,
+         "source": with_affiliate(p.source, p.slug)}
         for p in load_prices().get(group, [])
     ]
 

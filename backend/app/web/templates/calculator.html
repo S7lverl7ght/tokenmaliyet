@@ -12,12 +12,12 @@
   <div class="chip-row" style="margin-bottom:var(--sp-3)" role="group" aria-label="{{ 'Presets' if lang == 'en' else 'Hazır senaryolar' }}">
     <span class="text-xs text-muted">{{ 'Preset:' if lang == 'en' else 'Hazır senaryo:' }}</span>
     {% for s in scenarios %}
-    <a class="chip" href="/hesaplayici?in={{ s.inp }}&out={{ s.out }}&from={{ f['from'] }}&to={{ f['to'] }}"
-       rel="nofollow" title="{{ s.note }}">{{ s.label }}</a>
+    <a class="chip" href="/hesaplayici/#in={{ s.inp }}&out={{ s.out }}"
+       data-preset-in="{{ s.inp }}" data-preset-out="{{ s.out }}" title="{{ s.note }}">{{ s.label }}</a>
     {% endfor %}
   </div>
 
-<form class="surface surface-pad" method="get" action="/hesaplayici" id="calc-form" novalidate>
+<form class="surface surface-pad" method="get" action="/hesaplayici/" id="calc-form" data-client-handled="true" novalidate>
     <fieldset class="fieldset">
       <legend>{{ 'Models' if lang == 'en' else 'Modeller' }}</legend>
       <div class="form-grid">
@@ -98,7 +98,7 @@
          data-sep="{{ ' input + ' if lang == 'en' else ' girdi + ' }}"
          data-suffix="{{ ' output tokens' if lang == 'en' else ' çıktı token' }}"></p>
       <p class="mt-4"><button class="btn" type="submit">{{ t('calc.calc') }}</button>
-        <a class="btn btn-secondary" href="/hesaplayici" style="margin-left:var(--sp-2)">{{ 'Reset fields' if lang == 'en' else 'Alanları sıfırla' }}</a></p>
+        <a class="btn btn-secondary" href="/hesaplayici/" style="margin-left:var(--sp-2)">{{ 'Reset fields' if lang == 'en' else 'Alanları sıfırla' }}</a></p>
     </fieldset>
   </form>
 
@@ -118,7 +118,7 @@
         <div class="n">≈ <span data-role="to-try">{{ result.to_try|tl(0) }}</span> ₺ / ay</div>
       </div>
       <div class="result"><div class="k">{{ t('calc.monthly_diff') }}</div><div class="v"><span data-role="diff-usd">{{ result.diff_usd|tl(2) }}</span> USD</div><div class="n">≈ <span data-role="diff-try">{{ result.diff_try|tl(0) }}</span> ₺</div></div>
-      <div class="result"><div class="k">{{ t('calc.yearly_diff') }}</div><div class="v"><span data-role="year-try">{{ result.year_diff_try|tl(0) }}</span> ₺</div><div class="n">{{ t('calc.year_months') }}</div></div>
+      <div class="result"><div class="k">{{ t('calc.yearly_diff') }}</div><div class="v"><span data-role="year-main">{{ (result.diff_usd * 12)|tl(2) if currency != 'TRY' else result.year_diff_try|tl(0) }}</span> <span data-role="year-cur">{{ 'USD' if currency != 'TRY' else '₺' }}</span></div><div class="n">{% if currency != 'TRY' %}≈ <span data-role="year-try">{{ result.year_diff_try|tl(0) }}</span> ₺ · {% endif %}{{ t('calc.year_months') }}</div></div>
       {% if result.saving %}
       <div class="result result-save">
         <div class="k">{{ t('calc.saving') }}</div>
@@ -248,10 +248,45 @@
 
     <p class="help mt-4">
       {{ 'You can share the link: this page&rsquo;s address carries your selections and token volume.' if lang == 'en' else 'Bağlantıyı paylaşabilirsiniz: bu sayfanın adresi seçimlerinizi ve token hacminizi taşır.' }}
-      {% if lang == 'en' %}It contains no sensitive data.{% else %}Hassas veri içermez.{% endif %}</p>
+      {% if lang == 'en' %}It contains no sensitive data.{% else %}Hassas veri içermez.{% endif %}
+    </p>
+    <p class="mt-3">
+      <button type="button" class="btn btn-secondary" id="copyResultBtn">{{ 'Copy summary (Markdown)' if lang == 'en' else 'Sonucu kopyala (Markdown)' }}</button>
+      <span class="text-xs text-muted" id="copyStatus" role="status" aria-live="polite" style="margin-left:var(--sp-2)"></span>
+    </p>
   </section>
   {% endif %}
 </div>
+{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"BreadcrumbList",
+  "itemListElement":[
+    {"@type":"ListItem","position":1,"name":{{ ('Calculator' if lang == 'en' else 'Hesaplayıcı')|tojson }},"item":{{ canonical|tojson }}}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"FAQPage",
+  "mainEntity":[
+    {
+      "@type":"Question",
+      "name":{{ ('How is monthly AI API cost calculated?' if lang == 'en' else 'Aylık AI API maliyeti nasıl hesaplanır?')|tojson }},
+      "acceptedAnswer":{"@type":"Answer","text":{{ ('Monthly cost equals (input tokens / 1,000,000 × input price) + (output tokens / 1,000,000 × output price). If prompt caching is used, cached input tokens are billed at the provider cache-read rate.' if lang == 'en' else 'Aylık maliyet = (girdi token / 1.000.000 × girdi fiyatı) + (çıktı token / 1.000.000 × çıktı fiyatı). Prompt caching kullanıldığında önbellekten okunan girdiler indirimli cache fiyatıyla hesaplanır.')|tojson }}}
+    },
+    {
+      "@type":"Question",
+      "name":{{ ('Why is there a Turkish token multiplier?' if lang == 'en' else 'Türkçe token çarpanı neden uygulanıyor?')|tojson }},
+      "acceptedAnswer":{"@type":"Answer","text":{{ ('Based on tokenizer benchmarks, Turkish text consumes on average ' ~ turkce.ratio ~ 'x as many tokens as equivalent English text.' if lang == 'en' else 'Gerçek tokenizer ölçümlerine göre Türkçe metinler eşdeğer İngilizce içeriğe kıyasla ortalama ' ~ turkce.ratio ~ '× daha fazla token tüketir.')|tojson }}}
+    }
+  ]
+}
+</script>
 {% endblock %}
 
 {% block scripts %}
@@ -569,6 +604,7 @@ window.__MODEL_OPTIONS__ = {{ options|tojson }};
     var pct = a.total > 0 ? (diff / a.total) * 100 : 0;
 
     /* --- Sonuc kartlari --- */
+    var CUR = "{{ 'TRY' if currency == 'TRY' else 'USD' }}";
     setText("from-name", fromOpt.label);
     setText("from-usd", usdFixed(a.total));
     setText("from-try", fx ? tryFixed(a.total * fx) : "—");
@@ -578,6 +614,8 @@ window.__MODEL_OPTIONS__ = {{ options|tojson }};
     setText("diff-usd", usdFixed(diff));
     setText("diff-try", fx ? tryFixed(diff * fx) : "—");
     setText("year-try", fx ? tryFixed(diff * fx * 12) : "—");
+    setText("year-main", CUR === "TRY" ? (fx ? tryFixed(diff * fx * 12) : "—") : usdFixed(diff * 12));
+    setText("year-cur", CUR === "TRY" ? "₺" : "USD");
 
     var pctEl = document.querySelector('[data-role="pct"]');
     if (pctEl) pctEl.textContent = "%" + CALC.fmt(Math.abs(pct), 1);
@@ -615,6 +653,45 @@ window.__MODEL_OPTIONS__ = {{ options|tojson }};
   document.querySelectorAll(".picker-input").forEach(function (inp) {
     inp.addEventListener("change", recalc);
   });
+
+  // Hazir senaryo cipleri: sayfayi yenilemeden aninda hesaplar
+  document.querySelectorAll("[data-preset-in]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      var inEl = document.getElementById("inTok");
+      var outEl = document.getElementById("outTok");
+      if (inEl) { inEl.value = a.dataset.presetIn || ""; formatThousands(inEl); }
+      if (outEl) { outEl.value = a.dataset.presetOut || ""; formatThousands(outEl); }
+      updateSummary();
+      recalc();
+    });
+  });
+
+  // Form submit: statikte sayfa yenilemeden hesapla ve URL hash'ini guncelle
+  var calcForm = document.getElementById("calc-form");
+  if (calcForm) {
+    calcForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      recalc();
+    });
+  }
+
+  // Sonucu Markdown olarak kopyala (gelistiriciler icin paylasilabilir ozet)
+  var copyBtn = document.getElementById("copyResultBtn");
+  var copySt = document.getElementById("copyStatus");
+  if (copyBtn && navigator.clipboard) {
+    copyBtn.addEventListener("click", function () {
+      var fn = (document.querySelector('[data-role="from-name"]') || {}).textContent || "";
+      var fu = (document.querySelector('[data-role="from-usd"]') || {}).textContent || "";
+      var tn = (document.querySelector('[data-role="to-name"]') || {}).textContent || "";
+      var tu = (document.querySelector('[data-role="to-usd"]') || {}).textContent || "";
+      var pc = (document.querySelector('[data-role="pct"]') || {}).textContent || "";
+      var md = "| Model | Aylik (USD) |\n|---|---|\n| " + fn + " | $" + fu + " |\n| " + tn + " | $" + tu + " |\n\nFark: **" + pc + "** — [TokenMaliyet Hesaplayici](https://tokenmaliyet.com/hesaplayici/)";
+      navigator.clipboard.writeText(md).then(function () {
+        if (copySt) copySt.textContent = document.documentElement.lang === "en" ? "Copied!" : "Kopyalandi!";
+      }).catch(function () {});
+    });
+  }
 
   window.recalcClient = recalc;
 

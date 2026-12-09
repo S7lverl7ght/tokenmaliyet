@@ -26,7 +26,7 @@
   <section class="surface" aria-labelledby="tablo-baslik">
     <h2 id="tablo-baslik" class="sr-only">{{ 'Model price table' if lang == 'en' else 'Model fiyat tablosu' }}</h2>
 
-    <form class="toolbar" method="get" action="/fiyatlar" id="filtreler" role="search" aria-label="{{ 'Price filters' if lang == 'en' else 'Fiyat filtreleri' }}">
+    <form class="toolbar" method="get" action="/fiyatlar/" id="filtreler" role="search" aria-label="{{ 'Price filters' if lang == 'en' else 'Fiyat filtreleri' }}">
       <div class="field field-search">
         <label for="q">{{ 'Search model' if lang == 'en' else 'Model ara' }}</label>
         <input id="q" name="q" type="search" value="{{ f.q }}" placeholder="{{ 'örn. deepseek, gemini-4, gpt-6' if lang == 'tr' else 'e.g. deepseek, gemini-4, gpt-6' }}" autocomplete="off">
@@ -65,6 +65,13 @@
         <button class="btn" id="submit-sort" type="submit">Uygula</button>
       </div>
     </form>
+
+    <div class="chip-row" style="padding:var(--sp-3) var(--sp-4); border-bottom:1px solid var(--border)">
+      <span class="text-xs text-muted">{{ 'Providers:' if lang == 'en' else 'Sağlayıcılar:' }}</span>
+      {% for p in provider_options %}
+      <a class="chip" href="{{ '/en' if lang == 'en' else '' }}/saglayici/{{ p.slug }}/">{{ p.name }}</a>
+      {% endfor %}
+    </div>
 
     {% if active_filters %}
     <div class="chip-row" style="padding:var(--sp-3) var(--sp-4); border-bottom:1px solid var(--border)">
@@ -110,7 +117,7 @@
           <tr id="m-{{ row.provider_slug }}-{{ loop.index }}">
             <td data-label="Model">
               <div class="cell-model">
-                <a class="name" href="/modeller/{{ row.provider_slug }}/{{ row.slug }}">{{ row.name }}</a>
+                <a class="name" href="/modeller/{{ row.provider_slug }}/{{ row.slug }}/">{{ row.name }}</a>
                 {% if row.variant %}<span class="variant">varyant: {{ row.variant }}</span>{% endif %}
                 {% if row.dim('input') and row.dim('input').peak_period == 'peak' %}
                 <span class="variant">{{ 'peak (yoğun saat) fiyatı' if lang == 'tr' else 'peak (busy hour) price' }}</span>
@@ -181,7 +188,7 @@
     <div class="empty">
       <h3>{{ 'Bu filtrelerle model bulunamadı' if lang == 'tr' else 'No models match these filters' }}</h3>
       <p>{{ 'Arama terimini kısaltmayı veya sağlayıcı filtresini kaldırmayı deneyin.' if lang == 'tr' else 'Try a shorter search term or remove the provider filter.' }}</p>
-      <p class="mt-4"><a class="btn btn-secondary" href="/fiyatlar">Filtreleri temizle</a></p>
+      <p class="mt-4"><a class="btn btn-secondary" href="/fiyatlar/">{{ 'Clear filters' if lang == 'en' else 'Filtreleri temizle' }}</a></p>
     </div>
     {% endif %}
   </section>
@@ -308,7 +315,7 @@
       var tr = document.createElement("tr");
       var td1 = document.createElement("td");
       var a = document.createElement("a");
-      a.href = "/modeller/" + m.p + "/" + m.s;
+      a.href = "/modeller/" + m.p + "/" + m.s + "/";
       a.textContent = m.n;
       a.className = "name";
       td1.appendChild(a);

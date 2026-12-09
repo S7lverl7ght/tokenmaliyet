@@ -6,13 +6,13 @@
 {% block content %}
 <div class="container">
   <header class="page-head">
-    <nav aria-label="{{ 'Breadcrumb' if lang == 'en' else 'Sayfa yolu' }}"><ol class="breadcrumb"><li><a href="/fiyatlar">{{ 'Prices' if lang == 'en' else 'Fiyatlar' }}</a></li><li aria-current="page">{{ 'Compare' if lang == 'en' else 'Karşılaştır' }}</li></ol></nav>
+    <nav aria-label="{{ 'Breadcrumb' if lang == 'en' else 'Sayfa yolu' }}"><ol class="breadcrumb"><li><a href="/fiyatlar/">{{ 'Prices' if lang == 'en' else 'Fiyatlar' }}</a></li><li aria-current="page">{{ 'Compare' if lang == 'en' else 'Karşılaştır' }}</li></ol></nav>
     <h1>{{ 'Compare models' if lang == 'en' else 'Modelleri karşılaştır' }}</h1>
     <p class="lede">{{ 'Pick 2–4 models and see the monthly cost side by side for the same token volume.' if lang == 'en' else '2–4 model seçin; aynı token hacmiyle aylık maliyeti yan yana görün.' }}
       {{ 'This comparison is <strong>cost only</strong>: quality, speed and context window are not measured.</p>'|safe if lang == 'en' else 'Bu karşılaştırma <strong>yalnızca maliyettir</strong>: kalite, hız ve bağlam penceresi ölçülmemiştir.</p>'|safe }}
   </header>
 
-  <form class="surface surface-pad" method="get" action="/karsilastir">
+  <form class="surface surface-pad" method="get" action="/karsilastir/" id="compareForm" data-client-handled="true">
     <fieldset class="fieldset">
       <legend>{{ 'Models to compare (2–4)' if lang == 'en' else 'Karşılaştırılacak modeller (2–4)' }}</legend>
       <div class="form-grid">
@@ -45,7 +45,7 @@
         </div>
       </div>
       <p class="mt-4"><button class="btn" type="submit">{{ 'Compare' if lang == 'en' else 'Karşılaştır' }}</button>
-        <a class="btn btn-secondary" href="/karsilastir" style="margin-left:var(--sp-2)">{{ 'Reset' if lang == 'en' else 'Sıfırla' }}</a></p>
+        <a class="btn btn-secondary" href="/karsilastir/" style="margin-left:var(--sp-2)">{{ 'Reset' if lang == 'en' else 'Sıfırla' }}</a></p>
     </fieldset>
   </form>
 
@@ -81,7 +81,7 @@
           <dt>{{ t('cmp.diff') }}</dt><dd>{{ c.diff_try|tl(0) }} ₺/ay</dd>
           <dt>{{ t('cmp.last_verified') }}</dt><dd>{{ c.observed|dt_tr }}</dd>
         </dl>
-        <p class="mt-3"><a class="text-sm" href="/modeller/{{ c.provider_slug }}/{{ c.slug }}">{{ t('cmp.detail_link') }} →</a></p>
+        <p class="mt-3"><a class="text-sm" href="/modeller/{{ c.provider_slug }}/{{ c.slug }}/">{{ t('cmp.detail_link') }} →</a></p>
       </article>
       {% endfor %}
     </div>
@@ -119,6 +119,19 @@
   </section>
   {% endif %}
 </div>
+{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"BreadcrumbList",
+  "itemListElement":[
+    {"@type":"ListItem","position":1,"name":{{ ('Prices' if lang == 'en' else 'Fiyatlar')|tojson }},"item":{{ (site_url ~ ('/en/fiyatlar/' if lang == 'en' else '/fiyatlar/'))|tojson }}},
+    {"@type":"ListItem","position":2,"name":{{ ('Compare' if lang == 'en' else 'Karşılaştır')|tojson }},"item":{{ canonical|tojson }}}
+  ]
+}
+</script>
 {% endblock %}
 
 {% block scripts %}
@@ -171,6 +184,13 @@
     el.addEventListener("input", recalc);
   });
   document.querySelectorAll(".picker-input").forEach(function(i){ i.addEventListener("change", recalc); });
+  var cmpForm = document.getElementById("compareForm");
+  if (cmpForm) {
+    cmpForm.addEventListener("submit", function(e){
+      e.preventDefault();
+      recalc();
+    });
+  }
   recalc();
 })();
 </script>

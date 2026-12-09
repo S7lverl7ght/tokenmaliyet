@@ -27,7 +27,7 @@
 }
 .nav{
   display:flex; align-items:center; gap:2px; margin:0;
-  flex:1 1 auto; min-width:0; justify-content:flex-start;
+  flex:1 1 auto; min-width:0; justify-content:flex-start; overflow:hidden;
 }
 .nav a{
   color:var(--ink-soft); padding:var(--sp-2) 10px; border-radius:var(--r-sm);
@@ -196,27 +196,27 @@ a:hover{text-decoration:underline}
   color:#fff;display:grid;place-items:center;font-size:.8125rem;font-weight:700;letter-spacing:-.02em;
 }
 .brand .sub{color:var(--muted); font-weight:400; font-size:var(--fs-xs)}
-.nav{display:flex; align-items:center; gap:var(--sp-1); margin-left:var(--sp-4)}
+.nav{display:flex; align-items:center; gap:2px; margin-left:var(--sp-3)}
 .nav a{
-  color:var(--ink-soft); padding:var(--sp-2) var(--sp-3); border-radius:var(--r-sm);
+  color:var(--ink-soft); padding:var(--sp-2) 10px; border-radius:var(--r-sm);
   font-size:var(--fs-sm); font-weight:500; white-space:nowrap;
 }
 .nav a:hover{background:var(--surface-2); text-decoration:none; color:var(--ink)}
 .nav a[aria-current="page"]{color:var(--primary); background:var(--primary-soft); font-weight:600}
-.header-tools{margin-left:auto; display:flex; align-items:center; gap:var(--sp-2)}
+.header-tools{margin-left:auto; display:flex; align-items:center; gap:var(--sp-2); flex:0 0 auto}
 .pref-form{display:flex; gap:6px; align-items:center}
 .pref-select{
   width:auto; min-height:34px; height:34px; padding:0 26px 0 9px; font-size:var(--fs-xs);
   font-weight:600; letter-spacing:.02em; border-radius:var(--r-sm);
 }
-@media (max-width:1023px){ .pref-form{display:none} }
-@media (max-width:1023px){
+@media (max-width:767px){ .pref-form{display:none} }
+@media (max-width:1200px){
   .nav{display:none}
   .nav[data-open="true"]{
     display:flex; flex-direction:column; align-items:stretch; position:absolute; top:var(--header-h);
     left:0; right:0; background:var(--surface); border-bottom:1px solid var(--border);
     padding:var(--sp-3) var(--sp-4) var(--sp-4); gap:var(--sp-1);
-    max-height:calc(100vh - var(--header-h)); overflow-y:auto;
+    max-height:calc(100vh - var(--header-h)); overflow-y:auto; z-index:80;
   }
   .nav[data-open="true"] a{padding:var(--sp-3)}
   /* Mobilde acilir menu duz listeye donusur */
@@ -247,7 +247,7 @@ a:hover{text-decoration:underline}
 }
 .icon-btn:hover{background:var(--surface-2)}
 .menu-btn{display:none}
-@media (max-width:1023px){ .menu-btn{display:grid} }
+@media (max-width:1200px){ .menu-btn{display:grid} }
 
 /* ---------- typography ---------- */
 h1,h2,h3,h4{margin:0; font-weight:640; letter-spacing:-.015em; color:var(--ink)}
@@ -336,10 +336,11 @@ textarea:focus{outline:none; border-color:var(--primary); box-shadow:var(--focus
    bu seciciden yararlanmadigi icin min-height/kenarlik almiyor ve yanindaki
    "Abone ol" butonundan kisa kaliyordu. */
 input[type="text"],input[type="search"],input[type="number"],input[type="email"],input[type="tel"],input[type="url"],select{
-  width:100%; appearance:none; background:var(--surface); color:var(--ink);
+  width:100%; -webkit-appearance:none; -moz-appearance:none; appearance:none; background:var(--surface); color:var(--ink);
   border:1px solid var(--border-strong); border-radius:var(--r-sm);
   padding:9px 12px; font:inherit; font-size:var(--fs-sm); min-height:40px;
 }
+select::-ms-expand{display:none}
 select{
   background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748B' d='M6 8.5 1.5 4h9z'/%3E%3C/svg%3E");
   background-repeat:no-repeat; background-position:right 10px center; padding-right:30px;

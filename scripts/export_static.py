@@ -124,6 +124,21 @@ def main() -> int:
     print(f"[ok] {len(written_models)} model sayfasi uretildi"
           f" (indekslenebilir: {indexed_models})")
 
+    # Saglayici hub sayfalari (TR + EN, 09.12.2026)
+    with SessionLocal() as _pdb:
+        _provs = queries.providers(_pdb)
+    for _prov in _provs:
+        for _prefix, _qparams in (("", {}), ("en", {"lang": "en", "currency": "USD"})):
+            _resp = client.get(f"/saglayici/{_prov.slug}", params=_qparams)
+            if _resp.status_code != 200:
+                continue
+            _out = (DIST / _prefix / "saglayici" / _prov.slug / "index.html") if _prefix else (DIST / "saglayici" / _prov.slug / "index.html")
+            _out.parent.mkdir(parents=True, exist_ok=True)
+            _html = _resp.text.replace("<head>", '<head>\n<script>window.__STATIC__=true;</script>', 1)
+            _out.write_text(_html, encoding="utf-8")
+            written += 1
+        print(f"[ok] /saglayici/{_prov.slug} (TR+EN)")
+
     # Programatik GPU detay sayfalari (rapor 4. tur bolum 4: /gpu/<slug>)
     # Onemli: bu sayfalar KENDI canonical'ini ve index iznini almali.
     # Onceki hata: filtre parametresi kullanildigi icin noindex kaliyordu ve
@@ -147,6 +162,7 @@ def main() -> int:
         )
         # SEO: her GPU sayfasi KENDI basligini almali.
         # Onceki hata: 44 GPU sayfasi ayni <title> ile cikiyordu (kopya icerik).
+        import json as _gpu_json
         import re as _re
 
         fam_title = f"{fam} GPU fiyatlari — saatlik kiralama | TokenMaliyet"
@@ -163,6 +179,27 @@ def main() -> int:
                        f'<meta property="og:description" content="{fam_desc}">', html, count=1)
         html = _re.sub(r"<h1[^>]*>GPU kiralama maliyetleri</h1>",
                        f"<h1>{fam} GPU kiralama fiyatlari</h1>", html, count=1)
+
+        # Her GPU alt sayfasi kendi Dataset + BreadcrumbList JSON-LD verisini tasimali (09.12.2026)
+        def _patch_gpu_ld(m):
+            try:
+                data = _gpu_json.loads(m.group(1))
+            except Exception:
+                return m.group(0)
+            if data.get("@type") == "Dataset":
+                data["name"] = f"{fam} GPU kiralama fiyatlari"
+                data["description"] = fam_desc
+                data["url"] = f"https://tokenmaliyet.com/gpu/{slug}/"
+                data.setdefault("license", "https://creativecommons.org/licenses/by/4.0/")
+            elif data.get("@type") == "BreadcrumbList":
+                data["itemListElement"] = [
+                    {"@type": "ListItem", "position": 1, "name": "Fiyatlar", "item": "https://tokenmaliyet.com/fiyatlar/"},
+                    {"@type": "ListItem", "position": 2, "name": "GPU maliyetleri", "item": "https://tokenmaliyet.com/gpu-maliyetleri/"},
+                    {"@type": "ListItem", "position": 3, "name": fam, "item": f"https://tokenmaliyet.com/gpu/{slug}/"},
+                ]
+            return '<script type="application/ld+json">' + _gpu_json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "</script>"
+
+        html = _re.sub(r'<script type="application/ld\+json">([\s\S]*?)</script>', _patch_gpu_ld, html)
         target = DIST / "gpu" / slug / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(html, encoding="utf-8")
@@ -306,6 +343,10 @@ def main() -> int:
         "",
         "/api/iptal",
         "  Content-Type: text/html; charset=utf-8",
+        "  X-Robots-Tag: noindex",
+        "",
+        "/rss.xml",
+        "  Content-Type: application/rss+xml; charset=utf-8",
         "  X-Robots-Tag: noindex",
         "",
     ])

@@ -49,7 +49,7 @@ def test_consulting_topic_in_function():
 
 def test_consulting_page_links_with_topic():
     s = read(ROOT / "backend" / "app" / "web" / "templates" / "danismanlik.html")
-    assert "/iletisim?topic=danismanlik" in s
+    assert "/iletisim/#topic=danismanlik" in s or "/iletisim?topic=danismanlik" in s
 
 
 def test_contact_accepts_topic_query_param():

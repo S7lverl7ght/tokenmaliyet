@@ -73,6 +73,17 @@ jobs:
         run: |
           python scripts/collect_fx.py
 
+      - name: Supabase'den eksik/arsiv kayitlari tamamla
+        # Tek bir taramada dusen model/GPU sayfalarinin 404'e donmesini onler (09.12.2026).
+        continue-on-error: true
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: |
+          pip install "psycopg[binary]"
+          python scripts/hydrate_supabase.py
+
       - name: Golden test (bilinen 20 fiyat degismedi mi?)
         run: python scripts/check_golden.py
 

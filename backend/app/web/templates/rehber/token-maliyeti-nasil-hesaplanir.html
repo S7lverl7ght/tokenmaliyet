@@ -21,7 +21,7 @@ kaç token ürettiğiniz. Bu yazı, o iki sayıyı fiyata çevirmenin doğru yol
   </tbody>
 </table>
 <p class="text-sm text-muted">Bu fiyatlar {{ last_checked }} tarihli son doğrulamadan gelir; güncel listeye
-<a href="/fiyatlar">fiyat tablosundan</a> bakın.</p>
+<a href="/fiyatlar/">fiyat tablosundan</a> veya sağlayıcı sayfalarından (<a href="/saglayici/openai/">OpenAI</a>, <a href="/saglayici/anthropic/">Anthropic</a>, <a href="/saglayici/gemini/">Gemini</a>, <a href="/saglayici/deepseek/">DeepSeek</a>) bakın.</p>
 
 <h2>Çıktı neden daha pahalı?</h2>
 <p>Çıktı tokenları üretim sırasında tek tek hesaplanır ve genellikle girdiden birkaç kat pahalıdır.
@@ -45,10 +45,23 @@ büyüyen kalemidir. Önbellek fiyatı varsa model detay sayfasında ayrı satı
 genellikle indirimli toplu işlem fiyatı sunar. Bu fiyatlar bu sitede ayrı "varyant" olarak etiketlenir;
 normal fiyatla aynı satıra yazılmaz.</p>
 
-<h2>Aylık bütçeye çevirmek</h2>
+<h2>Aylık bütçeye çevirmek ve Türkçe token farkı</h2>
 <p>Tek istek maliyeti küçük görünür; asıl sayı aylık hacimdir. Örneğin günde 2.000 sohbet, sohbet başına
-ortalama 750 girdi + 200 çıktı token demekse aylık yaklaşık 45 milyon girdi ve 12 milyon çıktı token olur.
-<a href="/hesaplayici">Hesaplayıcı</a> bu çarpımı sizin yerinize yapar ve iki modeli yan yana koyar.</p>
+ortalama 750 girdi + 200 çıktı token demekse İngilizce metin için aylık yaklaşık 45 milyon girdi ve
+12 milyon çıktı token olur. Ancak ürününüz Türkçe içerik işliyorsa <a href="/turkce-token-maliyeti/">Türkçe token maliyeti ölçümümüzde</a>
+gösterildiği üzere aynı içerik ortalama <strong>{{ turkce.ratio|tl(2) }}×</strong> daha fazla token üretir.
+<a href="/hesaplayici/">Hesaplayıcı</a> bu çarpımı sizin yerinize yapar ve iki modeli yan yana koyar; kendi metninizin
+yaklaşık token sayısını görmek için <a href="/token-sayaci/">ücretsiz token sayacını</a> kullanabilirsiniz.</p>
+
+<h2>Sık sorulan sorular</h2>
+<h3>1 milyon token kaç kelimedir?</h3>
+<p>İngilizce metinlerde 1 milyon token yaklaşık 750.000 kelimeye denk gelir. Türkçe metinlerde eklemeli dil
+yapısı ve Türkçe karakterler nedeniyle 1 milyon token genellikle 330.000–400.000 kelime civarındadır.</p>
+
+<h3>API maliyeti nasıl hızlı düşürülür?</h3>
+<p>Üç temel adım vardır: (1) uzun sistem istemleri için <strong>Prompt Caching</strong> açmak, (2) basit
+sınıflandırma/çıkarım işlerini daha ucuz modellere yönlendirmek, (3) anlık yanıt gerektirmeyen işleri
+<strong>Batch API</strong> veya indirimli saatlere kaydırmak.</p>
 
 <div class="notice notice-warn mt-5">
   <div><strong>Not:</strong> Hesaplayıcı yalnızca token fiyatını karşılaştırır. Kalite, gecikme ve bağlam

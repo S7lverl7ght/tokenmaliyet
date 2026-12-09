@@ -28,6 +28,8 @@ PREFERRED_PAIRS: list[tuple[str, str]] = [
     ("gemini-2.5-flash", "deepseek-flash"),
     ("claude-sonnet-5", "claude-opus-5"),
     ("claude-sonnet-4.6", "claude-opus-4.8"),
+    ("claude-opus-4.5", "claude-sonnet-4.5"),
+    ("claude-opus-4.6", "claude-opus-4.7"),
     ("gpt-6-1-sol", "gpt-6-luna"),
     ("gemini-3-flash-preview", "gemini-2.5-flash"),
     ("claude-fable-5", "claude-opus-5"),

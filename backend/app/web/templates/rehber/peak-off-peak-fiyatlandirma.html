@@ -35,4 +35,24 @@ orada çıkar.</p>
 gösterilir, yoğun saat fiyatı model detayında "Yoğun saat" etiketiyle ayrıca listelenir. Hesaplayıcı
 standart dilimi kullanır; yoğun saatte çalışan bir iş yükünüz varsa gerçek faturanız hesaplayıcının
 gösterdiğinden yüksek olur.</p>
+
+<h2>Türkiye saatiyle (TSİ / UTC+3) çalışma saatleri</h2>
+<p>Sağlayıcılar yoğun olmayan indirim dilimlerini genellikle <strong>UTC saat dilimine</strong> göre tanımlar
+(örneğin 16:30–00:30 UTC). Türkiye UTC+3 kullandığı için bu pencere Türkiye saatiyle
+<strong>19:30 – 03:30 TSİ</strong> aralığına denk gelir. Yani Türkiye'deki mesai saatleri dışında
+(akşam 19:30 sonrası ve gece yarısı) çalıştırılan tüm arka plan görevleri indirimli dilimden yararlanır.</p>
+
+<h3>Örnek aylık maliyet farkı (100M girdi + 25M çıktı)</h3>
+<p>Aylık 100 milyon girdi ve 25 milyon çıktı token tüketen bir doküman özetleme hattında işlerin %70'ini
+gece kuyruğuna (off-peak) aldığınızda yalnızca çalıştırma saatini değiştirerek bütçenizde belirgin bir
+düşüş elde edersiniz. Bu yöntemi <a href="/saglayici/deepseek/">DeepSeek API fiyatları</a> sayfasındaki
+güncel birim fiyatlarla karşılaştırabilir ve kendi hacminizi <a href="/hesaplayici/">maliyet hesaplayıcı</a>
+üzerinden test edebilirsiniz.</p>
+
+<h2>Uygulamada dikkat edilecek 3 nokta</h2>
+<ol>
+  <li><strong>Zaman dilimi dönüşümü:</strong> Cron zamanlayıcınızı yerel saat yerine doğrudan UTC olarak ayarlayın; yaz/kış saati kaymalarını önlersiniz.</li>
+  <li><strong>Kuyruk ve yeniden deneme (retry):</strong> İndirim penceresinin bitmesine yakın başlatılan büyük bir batch işi sınırı aşarsa kalan çağrılar standart fiyattan yazılır.</li>
+  <li><strong>Batch API ile birleştirme:</strong> Hem zaman esnek işleri geceye çekmek hem de sağlayıcının Batch API indirimini kullanmak maliyeti en alt seviyeye çeker.</li>
+</ol>
 {% endblock %}

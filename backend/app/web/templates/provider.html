@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% set nav = 'fiyatlar' %}
+{% block title %}{{ provider.name }} {{ 'API pricing' if lang == 'en' else 'API fiyatları' }} — {{ models|length }} {{ 'models' if lang == 'en' else 'model' }} | {{ site_name }}{% endblock %}
+{% block description %}{{ provider.name }} {{ 'API token pricing: input, output and cache rates per 1M tokens for ' ~ models|length ~ ' models, with source links and TRY rate.' if lang == 'en' else 'API token fiyatları: ' ~ models|length ~ ' model için 1M token başına girdi, çıktı ve önbellek ücretleri, kaynak bağlantıları ve TRY karşılığı.' }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <header class="page-head">
+    <nav aria-label="{{ 'Breadcrumb' if lang == 'en' else 'Sayfa yolu' }}">
+      <ol class="breadcrumb">
+        <li><a href="/fiyatlar/">{{ 'Prices' if lang == 'en' else 'Fiyatlar' }}</a></li>
+        <li aria-current="page">{{ provider.name }}</li>
+      </ol>
+    </nav>
+    <h1>{{ provider.name }} {{ 'API pricing' if lang == 'en' else 'API fiyatları' }}</h1>
+    <p class="lede">
+      {% if lang == 'en' %}
+      Verified list prices for {{ models|length }} {{ provider.name }} models ({{ 'marketplace channel' if is_marketplace else 'official direct API' }}).
+      Every row is read from <a href="{{ provider.pricing_url }}" target="_blank" rel="noopener nofollow">{{ provider.pricing_url }}</a> and converted with the {{ fx_date or 'latest' }} USD/TRY rate.
+      {% else %}
+      {{ provider.name }} için doğrulanmış {{ models|length }} model fiyatı ({{ 'pazaryeri kanalı' if is_marketplace else 'resmî doğrudan API' }}).
+      Tüm satırlar <a href="{{ provider.pricing_url }}" target="_blank" rel="noopener nofollow">{{ provider.pricing_url }}</a> kaynağından okunur ve {{ fx_date or 'güncel' }} tarihli USD/TRY kuru ile gösterilir.
+      {% endif %}
+    </p>
+    <div class="meta">
+      <span>{{ 'Models' if lang == 'en' else 'Model sayısı' }}: <strong>{{ models|length }}</strong></span>
+      {% if min_input is not none %}
+      <span>{{ 'Lowest input' if lang == 'en' else 'En düşük girdi' }}: <strong>{{ min_input|tl_dyn }} USD/1M</strong></span>
+      {% endif %}
+      {% if median_input is not none %}
+      <span>{{ 'Median input' if lang == 'en' else 'Medyan girdi' }}: <strong>{{ median_input|tl_dyn }} USD/1M</strong></span>
+      {% endif %}
+      <span>{{ t('footer.last_check') }}: <strong>{{ last_checked }}</strong></span>
+    </div>
+  </header>
+
+  <section class="surface" aria-labelledby="provider-models-heading">
+    <h2 id="provider-models-heading" class="sr-only">{{ provider.name }} {{ 'model price table' if lang == 'en' else 'model fiyat tablosu' }}</h2>
+    {% if models %}
+    <div class="table-wrap">
+      <table class="prices">
+        <caption>
+          {{ provider.name }}: {{ models|length }} {{ 'verified models listed per 1M tokens. Click a model name for monthly volume examples and price history.' if lang == 'en' else 'onaylı model 1 milyon token başına listeleniyor. Aylık hacim örnekleri ve fiyat geçmişi için model adına tıklayın.' }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" style="width:36%">{{ t('col.model') }}</th>
+            <th scope="col" class="is-num" style="width:20%">{{ t('col.input') }}</th>
+            <th scope="col" class="is-num" style="width:20%">{{ t('col.output') }}</th>
+            <th scope="col" class="is-num" style="width:12%">{{ 'Cache' if lang == 'en' else 'Önbellek' }}</th>
+            <th scope="col" style="width:12%">{{ t('col.updated') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in models %}
+          <tr>
+            <td data-label="Model">
+              <div class="cell-model">
+                <a class="name" href="/modeller/{{ row.provider_slug }}/{{ row.slug }}/">{{ row.name }}</a>
+                {% if row.variant %}<span class="variant">{{ 'variant:' if lang == 'en' else 'varyant:' }} {{ row.variant }}</span>{% endif %}
+              </div>
+            </td>
+            {% set ip = price_value(row.dim('input')) %}
+            <td data-label="{{ t('col.input') }}" class="cell-price">
+              {% if ip[0] is not none %}
+              <span class="pv">{{ ip[0]|tl_dyn }} <span class="cur">USD</span></span>
+              <span class="pu">{{ ip[1] }}{% if fx_rate %} · ≈{{ (ip[0] * fx_rate)|tl(2) }} ₺{% endif %}</span>
+              {% else %}<span class="text-muted">—</span>{% endif %}
+            </td>
+            {% set op = price_value(row.dim('output')) %}
+            <td data-label="{{ t('col.output') }}" class="cell-price">
+              {% if op[0] is not none %}
+              <span class="pv">{{ op[0]|tl_dyn }} <span class="cur">USD</span></span>
+              <span class="pu">{{ op[1] }}{% if fx_rate %} · ≈{{ (op[0] * fx_rate)|tl(2) }} ₺{% endif %}</span>
+              {% else %}<span class="text-muted">—</span>{% endif %}
+            </td>
+            {% set cp = price_value(row.dim('cache_read')) %}
+            <td data-label="{{ 'Cache' if lang == 'en' else 'Önbellek' }}" class="cell-price">
+              {% if cp[0] is not none %}
+              <span class="pv">{{ cp[0]|tl_dyn }} <span class="cur">USD</span></span>
+              {% else %}<span class="text-muted">—</span>{% endif %}
+            </td>
+            <td data-label="{{ t('col.updated') }}" class="cell-date">
+              {% set fb = freshness_badge(row.observed_at, lang) %}
+              <span class="badge {{ fb.css }}" title="{{ row.observed_at|dt_tr }}">{{ fb.label }}</span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <h3>{{ 'No verified records yet' if lang == 'en' else 'Henüz doğrulanmış kayıt yok' }}</h3>
+      <p>{{ 'Check the full price list or try again after the next collection run.' if lang == 'en' else 'Tüm fiyat listesine bakın veya bir sonraki toplama sonrasında tekrar kontrol edin.' }}</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="grid12 mt-5">
+    <div style="grid-column:span 8" class="surface surface-pad">
+      <h2 style="font-size:var(--fs-h3)">{{ provider.name ~ (' cost notes' if lang == 'en' else ' maliyet notları') }}</h2>
+      {% if lang == 'en' %}
+      <p class="mt-2">
+        {{ provider.name }} bills token usage per 1 million tokens separately for input prompts and generated output.
+        {% if cache_count %}Currently {{ cache_count }} {{ provider.name }} models advertise prompt caching discounts, cutting repeated system prompt costs significantly.{% endif %}
+        Compare {{ provider.name }} side by side against Anthropic, OpenAI, Google Gemini and DeepSeek in the monthly calculator, factoring in Turkish token overhead ({{ turkce.ratio|tl(2) }}x) if your product serves Turkish text.
+      </p>
+      {% else %}
+      <p class="mt-2">
+        {{ provider.name }} token kullanımlarını girdi ve çıktı olarak ayrı fiyatlandırır (1M token başına USD).
+        {% if cache_count %}Şu an {{ cache_count }} {{ provider.name }} modelinde prompt caching (önbellek okuma) indirimi bulunuyor; aynı sistem istemini her çağrıda tekrarlıyorsanız girdi faturanızı ciddi biçimde düşürebilirsiniz.{% endif %}
+        {{ provider.name }} modellerini diğer sağlayıcılarla aylık hacminize ve Türkçe metin çarpanına ({{ turkce.ratio|tl(2) }}×) göre yan yana kıyaslamak için hesaplayıcıyı kullanabilirsiniz.
+      </p>
+      {% endif %}
+      <p class="mt-4">
+        <a class="btn" href="/hesaplayici/">{{ 'Open monthly calculator' if lang == 'en' else 'Aylık hesaplayıcıyı aç' }}</a>
+        <a class="btn btn-secondary" href="/fiyatlar/" style="margin-left:var(--sp-2)">{{ 'All providers' if lang == 'en' else 'Tüm sağlayıcılar' }}</a>
+      </p>
+    </div>
+    <aside style="grid-column:span 4" class="surface surface-pad">
+      <h2 style="font-size:var(--fs-h3)">{{ 'Other providers' if lang == 'en' else 'Diğer sağlayıcılar' }}</h2>
+      <ul style="list-style:none;padding:0;margin:var(--sp-3) 0 0;display:grid;gap:var(--sp-2);font-size:var(--fs-sm)">
+        {% for op in other_providers %}
+        <li><a href="{{ '/en' if lang == 'en' else '' }}/saglayici/{{ op.slug }}/">{{ op.name }}</a></li>
+        {% endfor %}
+      </ul>
+    </aside>
+  </section>
+</div>
+{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Dataset",
+  "name":{{ (provider.name ~ (' API pricing' if lang == 'en' else ' API fiyatları'))|tojson }},
+  "description":{{ (provider.name ~ ' API token prices per 1M input/output tokens with source links.')|tojson }},
+  "url":{{ canonical|tojson }},
+  "isAccessibleForFree":true,
+  "license":"https://creativecommons.org/licenses/by/4.0/",
+  "creator":{"@type":"Organization","name":{{ site_name|tojson }},"url":{{ site_url|tojson }}},
+  "dateModified":{{ (last_checked_raw.isoformat() if last_checked_raw else '')|tojson }},
+  "temporalCoverage":{{ (last_checked_raw.date().isoformat() if last_checked_raw else '')|tojson }},
+  "variableMeasured":[
+    {"@type":"PropertyValue","name":{{ ("Input price" if lang == "en" else "Girdi fiyatı")|tojson }},"unitText":"USD / 1M token"},
+    {"@type":"PropertyValue","name":{{ ("Output price" if lang == "en" else "Çıktı fiyatı")|tojson }},"unitText":"USD / 1M token"}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"BreadcrumbList",
+  "itemListElement":[
+    {"@type":"ListItem","position":1,"name":{{ ('Prices' if lang == 'en' else 'Fiyatlar')|tojson }},"item":{{ (site_url ~ ('/en/fiyatlar/' if lang == 'en' else '/fiyatlar/'))|tojson }}},
+    {"@type":"ListItem","position":2,"name":{{ provider.name|tojson }},"item":{{ canonical|tojson }}}
+  ]
+}
+</script>
+{% endblock %}

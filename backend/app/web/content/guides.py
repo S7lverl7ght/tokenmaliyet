@@ -17,6 +17,16 @@ class Guide:
     published: str
     reading_min: int
 
+    @property
+    def published_iso(self) -> str:
+        d, m, y = self.published.split(".")
+        return f"{y}-{m}-{d}"
+
+    @property
+    def updated_iso(self) -> str:
+        d, m, y = self.updated.split(".")
+        return f"{y}-{m}-{d}"
+
 
 GUIDES: list[Guide] = [
     Guide(
@@ -43,8 +53,8 @@ GUIDES: list[Guide] = [
         description=("DeepSeek gibi sağlayıcılarda yoğun/yoğun olmayan saat fiyat farkı ve bunun "
                      "aylık maliyete etkisi."),
         published="09.11.2026",
-        updated="11.11.2026",
-        reading_min=4,
+        updated="09.12.2026",
+        reading_min=6,
     ),
     Guide(
         slug="api-mi-kendi-gpu-mu",

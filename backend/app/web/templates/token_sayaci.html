@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% set nav = 'token' %}
-{% block title %}{{ 'Token counter — count how many tokens your text is' if lang == 'en' else 'Token sayacı — metnin kaç token olduğunu hesapla' }} | {{ site_name }}{% endblock %}
-{% block description %}{{ 'Paste your text, see the token count, and calculate what that many tokens would cost as input or output on the model you pick.' if lang == 'en' else 'Metninizi yapıştırın, token sayısını görün; seçtiğiniz modelin o token sayısındaki girdi/çıktı maliyetini hesaplayın.' }}{% endblock %}
+{% block title %}{{ 'Free AI token counter & cost estimator' if lang == 'en' else 'Ücretsiz token sayacı ve maliyet hesaplama' }} | {{ site_name }}{% endblock %}
+{% block description %}{{ 'Paste text to count tokens live in your browser and calculate exact input/output USD & TRY API cost across 450+ AI models.' if lang == 'en' else 'Metninizin kaç token tuttuğunu tarayıcıda anında hesaplayın; 450+ AI modelinde girdi/çıktı USD ve TRY API maliyetini görün.' }}{% endblock %}
 
 {% block content %}
 <div class="container" style="max-width:1080px">
@@ -94,11 +94,42 @@
           </div>
         </div>
         <p class="help mt-3">{{ 'Prices come from verified sources; they are list prices, excluding tax.' if lang == 'en' else 'Fiyatlar onaylı kaynaklardan gelir; liste fiyatıdır, vergi dahil değildir.' }}</p>
-        <p class="mt-3"><a class="btn btn-secondary" href="/hesaplayici">{{ 'Monthly cost calculator' if lang == 'en' else 'Aylık maliyet hesaplayıcı' }}</a></p>
+        <p class="mt-3"><a class="btn btn-secondary" href="/hesaplayici/">{{ 'Monthly cost calculator' if lang == 'en' else 'Aylık maliyet hesaplayıcı' }}</a></p>
       </div>
     </aside>
   </div>
 </div>
+{% endblock %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"BreadcrumbList",
+  "itemListElement":[
+    {"@type":"ListItem","position":1,"name":{{ ('Prices' if lang == 'en' else 'Fiyatlar')|tojson }},"item":{{ (site_url ~ ('/en/fiyatlar/' if lang == 'en' else '/fiyatlar/'))|tojson }}},
+    {"@type":"ListItem","position":2,"name":{{ ('Token counter' if lang == 'en' else 'Token sayacı')|tojson }},"item":{{ canonical|tojson }}}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"FAQPage",
+  "mainEntity":[
+    {
+      "@type":"Question",
+      "name":{{ ('Why does Turkish text use more tokens than English?' if lang == 'en' else 'Türkçe metin neden İngilizceye göre daha fazla token harcar?')|tojson }},
+      "acceptedAnswer":{"@type":"Answer","text":{{ ('Most LLM tokenizers are trained primarily on English text, so Turkish suffixes and non-ASCII characters split into roughly ' ~ turkce.ratio ~ 'x more tokens.' if lang == 'en' else 'Çoğu LLM tokenizer İngilizce ağırlıklı eğitildiği için Türkçe ekler ve özel karakterler daha fazla parçaya bölünür; ortalama ' ~ turkce.ratio ~ '× daha fazla token harcanır.')|tojson }}}
+    },
+    {
+      "@type":"Question",
+      "name":{{ ('Is my text sent to a server?' if lang == 'en' else 'Yazdığım metin sunucuya gönderiliyor mu?')|tojson }},
+      "acceptedAnswer":{"@type":"Answer","text":{{ ('No. Token counting and cost calculation run 100% locally inside your browser.' if lang == 'en' else 'Hayır. Token sayımı ve maliyet hesabı %100 tarayıcınızda çalışır; metniniz cihazınızdan çıkmaz.')|tojson }}}
+    }
+  ]
+}
+</script>
 {% endblock %}
 
 {% block scripts %}
@@ -110,6 +141,16 @@
       elNote=document.getElementById('costNote'), elLabel=document.getElementById('costLabel');
   var prices = {};    // value -> {in, out, label}
   var fx = {{ (fx_rate or 0)|tojson }};
+  var L = {
+    loading: "{{ 'Loading price…' if lang == 'en' else 'Fiyat bilgisi yükleniyor…' }}",
+    enterText: "{{ 'Calculated once text is entered' if lang == 'en' else 'Metin girildiğinde hesaplanır' }}",
+    noPrice: "{{ 'No price for this model' if lang == 'en' else 'Bu model için fiyat yok' }}",
+    inputCost: "{{ 'Input' if lang == 'en' else 'Girdi' }}",
+    outputCost: "{{ 'Output' if lang == 'en' else 'Çıktı' }}",
+    costSuffix: "{{ ' cost' if lang == 'en' else ' maliyeti' }}",
+    formula: "{{ 'tokens ≈ (characters / 4) + (Turkish characters × 0.35) + (punctuation × 0.15)' if lang == 'en' else 'token ≈ (karakter / 4) + (Türkçe karakter × 0,35) + (noktalama × 0,15)' }}",
+    sample: "{{ 'Hello, the prices of AI models vary from provider to provider. This text is a sample paragraph written to show how the token counter works. Because it is in English, the estimate is close to the real count.' if lang == 'en' else 'Merhaba, yapay zeka modellerinin fiyatları sağlayıcıdan sağlayıcıya değişiyor. Bu metin, token sayacının nasıl çalıştığını göstermek için hazırlanmış örnek bir paragraftır. Türkçe karakterler içerdiği için token tahmini biraz daha yüksek çıkacaktır.' }}"
+  };
 
   // Fiyat verisi: sunucudan gelen title/option verisi yerine JSON endpoint'ten tam liste
   function loadPrices(){
@@ -129,16 +170,6 @@
     var base = text.length/4;
     var words = (text.match(/\S+/g)||[]).length;
     var trChars = (text.match(/[çğıöşüÇĞİÖŞÜ]/g)||[]).length;
-  var L = {
-    loading: "{{ 'Loading price…' if lang == 'en' else 'Fiyat bilgisi yükleniyor…' }}",
-    enterText: "{{ 'Calculated once text is entered' if lang == 'en' else 'Metin girildiğinde hesaplanır' }}",
-    noPrice: "{{ 'No price for this model' if lang == 'en' else 'Bu model için fiyat yok' }}",
-    inputCost: "{{ 'Input' if lang == 'en' else 'Girdi' }}",
-    outputCost: "{{ 'Output' if lang == 'en' else 'Çıktı' }}",
-    costSuffix: "{{ ' cost' if lang == 'en' else ' maliyeti' }}",
-    formula: "{{ 'tokens ≈ (characters / 4) + (Turkish characters × 0.35) + (punctuation × 0.15)' if lang == 'en' else 'token ≈ (karakter / 4) + (Türkçe karakter × 0,35) + (noktalama × 0,15)' }}",
-    sample: "{{ 'Hello, the prices of AI models vary from provider to provider. This text is a sample paragraph written to show how the token counter works. Because it is in English, the estimate is close to the real count.' if lang == 'en' else 'Merhaba, yapay zeka modellerinin fiyatları sağlayıcıdan sağlayıcıya değişiyor. Bu metin, token sayacının nasıl çalıştığını göstermek için hazırlanmış örnek bir paragraftır. Türkçe karakterler içerdiği için token tahmini biraz daha yüksek çıkacaktır.' }}"
-  };
     var punct = (text.match(/[.,;:!?()\[\]"'—–]/g)||[]).length;
     var est = base + trChars*0.35 + punct*0.15;
     return Math.max(words, Math.round(est));

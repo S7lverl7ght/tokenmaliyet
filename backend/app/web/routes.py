@@ -170,6 +170,46 @@ def prices_page(
 
 
 
+@router.get("/saglayici/{provider_slug}", response_class=HTMLResponse, include_in_schema=False)
+def provider_page(provider_slug: str, request: Request, db: Session = Depends(get_session)):
+    """Saglayici hub sayfasi: tum modeller, ozet istatistik ve ic baglantilar."""
+    provs = queries.providers(db)
+    prov = next((p for p in provs if p.slug == provider_slug), None)
+    if prov is None:
+        return TEMPLATES.TemplateResponse(
+            request, "404.html",
+            base_context(db, request, nav="fiyatlar", noindex=True,
+                         message="Bu sağlayıcı bulunamadı."),
+            status_code=404,
+        )
+    all_rows = [
+        r for r in queries.price_rows(db, provider_slug=provider_slug)
+        if r.has_tokens and not r.is_alias
+    ]
+    all_rows.sort(key=_popular_key)
+    inputs = [price_value(r.dim("input"))[0] for r in all_rows]
+    inputs = [v for v in inputs if v is not None]
+    min_input = min(inputs) if inputs else None
+    median_input = sorted(inputs)[len(inputs) // 2] if inputs else None
+    cache_count = sum(1 for r in all_rows if r.dim("cache_read") is not None)
+    is_marketplace = any(r.channel == "marketplace" for r in all_rows)
+    other_providers = [p for p in provs if p.slug != provider_slug]
+
+    ctx = base_context(
+        db, request, nav="fiyatlar",
+        provider=prov,
+        models=all_rows,
+        min_input=min_input,
+        median_input=median_input,
+        cache_count=cache_count,
+        is_marketplace=is_marketplace,
+        other_providers=other_providers,
+    )
+    ctx["canonical"] = canonical_url(request.url.path)
+    ctx["noindex"] = len(all_rows) == 0
+    return TEMPLATES.TemplateResponse(request, "provider.html", ctx)
+
+
 @router.get("/modeller/{provider_slug}/{slug:path}", response_class=HTMLResponse, include_in_schema=False)
 def model_page(provider_slug: str, slug: str, request: Request, db: Session = Depends(get_session)):
     variants = queries.variants_for(db, provider_slug, slug)
@@ -245,6 +285,9 @@ def model_page(provider_slug: str, slug: str, request: Request, db: Session = De
         similar=similar,
     )
     ctx["canonical"] = canonical_url(f"/modeller/{primary.provider_slug}/{primary.slug}")
+    from .render import age_days
+    _age = age_days(primary.observed_at)
+    ctx["is_archived"] = bool(_age is not None and _age > 7)
     # INDEKSLEME KARARI (28.11.2026'da degisti).
     #
     # ONCE: yalnizca "bilinen saglayici + bilinen aile" (is_indexable) indekslenirdi.
@@ -1519,6 +1562,9 @@ def sitemap(db: Session = Depends(get_session)) -> Response:
         "/en/token-sayaci", "/en/gpu-maliyetleri", "/en/hakkinda",
         "/try/fiyatlar", "/try/gpu-maliyetleri", "/en/try/fiyatlar", "/en/try/gpu-maliyetleri",
     ]
+    for _p in queries.providers(db):
+        urls.append(f"/saglayici/{_p.slug}")
+        urls.append(f"/en/saglayici/{_p.slug}")
 
     # MODEL SAYFALARI — 28.11.2026'da genisletildi.
     #

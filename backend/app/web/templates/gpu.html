@@ -170,13 +170,28 @@
 {
   "@context":"https://schema.org",
   "@type":"Dataset",
-  "name":"GPU kiralama fiyatlari",
-  "description":"Runpod, Vast.ai, DataCrunch, Lambda ve Hyperstack icin GPU-saat fiyatlari; GPU modeli, VRAM, fiyat turu ve kaynak.",
-  "url":{{ (site_url ~ '/gpu-maliyetleri')|tojson }},
+  "name":{{ ('GPU rental prices' if lang == 'en' else 'GPU kiralama fiyatları')|tojson }},
+  "description":{{ ('Hourly GPU rental rates for Runpod, Vast.ai, DataCrunch, Lambda and Hyperstack; GPU model, VRAM, price type and official source.' if lang == 'en' else 'Runpod, Vast.ai, DataCrunch, Lambda ve Hyperstack için GPU-saat fiyatları; GPU modeli, VRAM, fiyat türü ve kaynak.')|tojson }},
+  "url":{{ canonical|tojson }},
   "isAccessibleForFree":true,
+  "license":"https://creativecommons.org/licenses/by/4.0/",
   "creator":{"@type":"Organization","name":{{ site_name|tojson }},"url":{{ site_url|tojson }}},
   "dateModified":{{ (last_checked_raw.isoformat() if last_checked_raw else '')|tojson }},
-  "keywords":["GPU kiralama","H100 fiyat","B200","saatlik GPU ucreti"]
+  "temporalCoverage":{{ (last_checked_raw.date().isoformat() if last_checked_raw else '')|tojson }},
+  "keywords":{{ (["GPU rental","H100 pricing","B200","hourly GPU cost"] if lang == 'en' else ["GPU kiralama","H100 fiyat","B200","saatlik GPU ücreti"])|tojson }},
+  "variableMeasured":[
+    {"@type":"PropertyValue","name":{{ ('Hourly GPU rental price' if lang == 'en' else 'Saatlik GPU kiralama ücreti')|tojson }},"unitText":"USD / GPU-hour"}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"BreadcrumbList",
+  "itemListElement":[
+    {"@type":"ListItem","position":1,"name":{{ ('Prices' if lang == 'en' else 'Fiyatlar')|tojson }},"item":{{ (site_url ~ ('/en/fiyatlar/' if lang == 'en' else '/fiyatlar/'))|tojson }}},
+    {"@type":"ListItem","position":2,"name":{{ ('GPU costs' if lang == 'en' else 'GPU maliyetleri')|tojson }},"item":{{ canonical|tojson }}}
+  ]
 }
 </script>
 {% endblock %}

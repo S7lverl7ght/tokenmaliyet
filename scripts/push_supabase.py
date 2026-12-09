@@ -18,7 +18,14 @@ sys.path.insert(0, str(ROOT / "backend"))
 from sqlalchemy import select  # noqa: E402
 
 from app.db import SessionLocal  # noqa: E402
-from app.models import ExchangeRate, Model, PriceObservation, Provider  # noqa: E402
+from app.models import (  # noqa: E402
+    ExchangeRate,
+    GpuPrice,
+    GpuProvider,
+    Model,
+    PriceObservation,
+    Provider,
+)
 
 
 def dsn_from_env() -> str:
@@ -53,9 +60,14 @@ def main() -> int:
             select(PriceObservation).where(PriceObservation.status == "approved")
         ).all()
         fx = db.scalars(select(ExchangeRate)).all()
+        gpu_provs = db.scalars(select(GpuProvider)).all()
+        gpu_prices = db.scalars(
+            select(GpuPrice).where(GpuPrice.status == "approved")
+        ).all()
 
     prov_by_id = {p.id: p for p in provs}
     model_by_id = {m.id: m for m in models}
+    gpu_prov_by_id = {p.id: p for p in gpu_provs}
 
     with psycopg.connect(dsn, connect_timeout=30) as conn:
         with conn.cursor() as cur:
@@ -112,6 +124,44 @@ def main() -> int:
                     [(r.base_currency, r.quote_currency, r.rate, r.source_url, r.effective_at)
                      for r in fx],
                 )
+            if gpu_provs:
+                cur.executemany(
+                    """insert into gpu_providers (slug, name, pricing_url)
+                       values (%s,%s,%s)
+                       on conflict (slug) do update set name = excluded.name""",
+                    [(p.slug, p.name, p.pricing_url) for p in gpu_provs],
+                )
+                cur.execute("select slug, id from gpu_providers")
+                gpmap = dict(cur.fetchall())
+                cur.execute(
+                    """select provider_id, gpu_model, price_kind, price_per_hour
+                       from gpu_prices
+                       where observed_at > now() - interval '12 hours'"""
+                )
+                recent_gpu = {(pid, gm, pk, float(pph)) for pid, gm, pk, pph in cur.fetchall()}
+                gpu_rows = []
+                for g in gpu_prices:
+                    gp = gpu_prov_by_id.get(g.provider_id)
+                    if not gp or gp.slug not in gpmap:
+                        continue
+                    spid = gpmap[gp.slug]
+                    sig = (spid, g.gpu_model, g.price_kind, float(g.price_per_hour))
+                    if sig in recent_gpu:
+                        continue
+                    recent_gpu.add(sig)
+                    gpu_rows.append((
+                        spid, g.gpu_model, g.gpu_family, g.vram_gb,
+                        g.price_per_hour, g.price_kind, g.min_lease_hours,
+                        g.observed_at, "approved",
+                    ))
+                if gpu_rows:
+                    cur.executemany(
+                        """insert into gpu_prices
+                           (provider_id, gpu_model, gpu_family, vram_gb,
+                            price_per_hour, price_kind, min_lease_hours, observed_at, status)
+                           values (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        gpu_rows,
+                    )
         conn.commit()
         with conn.cursor() as cur:
             cur.execute("select count(*) from price_observations")

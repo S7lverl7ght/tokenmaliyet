@@ -13,7 +13,7 @@
     </p>
   </header>
 
-  <form class="surface surface-pad" method="get" action="/hesaplayici/ses-maliyeti" id="mediaForm">
+  <form class="surface surface-pad" method="get" action="/hesaplayici/ses-maliyeti/" id="mediaForm" data-client-handled="true">
     <fieldset class="fieldset">
       <legend>{{ 'What are you producing?' if lang == 'en' else 'Ne üretiyorsunuz?' }}</legend>
       <div class="form-grid">
@@ -64,7 +64,7 @@
             <td data-label="{{ 'Model' if lang == 'en' else 'Model' }}"><div class="cell-model"><span class="name">{{ r.model }}</span>{% if r.note %}<span class="variant">{{ r.note }}</span>{% endif %}</div></td>
             <td data-label="{{ 'Unit price' if lang == 'en' else 'Birim fiyat' }}" class="num text-sm">{{ r.usd_per_unit|tl_dyn }} USD / {{ r.unit }}</td>
             <td data-label="{{ 'Total (USD)' if lang == 'en' else 'Toplam (USD)' }}" class="num"><strong class="cell-total-usd">{{ r.usd|tl(2) }}</strong> USD</td>
-            <td data-label="TRY" class="num text-sm"><span class="cell-total-try">{% if fx_rate %}≈ {{ (r.usd * fx_rate)|tl(0) }}{% else %}—{% endif %}</span>{% if fx_rate %} ₺{% endif %}</td>
+            <td data-label="TRY" class="num text-sm"><span class="cell-total-try">{% if fx_rate %}≈ {{ (r.usd * fx_rate)|tl(0) }} ₺{% else %}—{% endif %}</span></td>
             <td data-label="{{ 'Source' if lang == 'en' else 'Kaynak' }}" class="text-sm"><a href="{{ r.source }}" target="_blank" rel="noopener{% if not r.affiliate %} nofollow{% endif %}">{{ 'Official page' if lang == 'en' else 'Resmî sayfa' }}</a>{% if r.affiliate %}<span class="variant" title="{{ 'Affiliate link' if lang == 'en' else 'Ortaklık bağlantısı' }}">{{ 'affiliate' if lang == 'en' else 'ortaklık' }}</span>{% endif %}</td>
           </tr>
           {% endfor %}
@@ -76,7 +76,7 @@
   <section class="surface surface-pad mt-5">
     <h2 style="font-size:var(--fs-h3)">{{ 'How is this calculated?' if lang == 'en' else 'Nasıl hesaplanıyor?' }}</h2>
     <p class="mt-2">
-      {{ 'Cost = quantity × unit price. Voice-over prices are per character, transcription per minute, images per image and video per second. Prices are read from a data file where every entry carries its official source URL.' if lang == 'en' else 'Maliyet = miktar × birim fiyat. Seslendirme karakter başına, transkripsiyon dakika başına, görseller adet başına, video saniye başına fiyatlandırılır. Fiyatlar, her kaydı resmî kaynak URL&rsquo;si taşıyan bir veri dosyasından okunur.' }}
+      {{ 'Cost = quantity × unit price. Voice-over prices are per character, transcription per minute, images per image and video per second. Prices are read from a data file where every entry carries its official source URL.' if lang == 'en' else 'Maliyet = miktar × birim fiyat. Seslendirme karakter başına, transkripsiyon dakika başına, görseller adet başına, video saniye başına fiyatlandırılır. Fiyatlar, her kaydı resmî kaynak URL’si taşıyan bir veri dosyasından okunur.' }}
     </p>
     <p class="help mt-3">
       {{ 'List prices exclude tax, and providers change them frequently — always check the source link before committing to a budget.' if lang == 'en' else 'Liste fiyatları vergi hariçtir ve sağlayıcılar bunları sık değiştirir — bütçe planlamadan önce kaynak bağlantısını kontrol edin.' }}
@@ -86,13 +86,25 @@
   <section class="mt-5">
     <h2 style="font-size:var(--fs-h3)">{{ 'Related tools' if lang == 'en' else 'İlgili araçlar' }}</h2>
     <p class="mt-2">
-      <a class="btn btn-secondary" href="/hesaplayici">{{ 'Monthly API cost calculator' if lang == 'en' else 'Aylık API maliyet hesaplayıcı' }}</a>
-      <a class="btn btn-secondary" href="/token-sayaci" style="margin-left:var(--sp-2)">{{ 'Token counter' if lang == 'en' else 'Token sayacı' }}</a>
-      <a class="btn btn-secondary" href="/gpu-maliyetleri" style="margin-left:var(--sp-2)">{{ 'GPU prices' if lang == 'en' else 'GPU fiyatları' }}</a>
-      <a class="btn btn-secondary" href="/uyari" style="margin-left:var(--sp-2)">{{ 'Price alerts' if lang == 'en' else 'Fiyat uyarısı' }}</a>
+      <a class="btn btn-secondary" href="/hesaplayici/">{{ 'Monthly API cost calculator' if lang == 'en' else 'Aylık API maliyet hesaplayıcı' }}</a>
+      <a class="btn btn-secondary" href="/token-sayaci/" style="margin-left:var(--sp-2)">{{ 'Token counter' if lang == 'en' else 'Token sayacı' }}</a>
+      <a class="btn btn-secondary" href="/gpu-maliyetleri/" style="margin-left:var(--sp-2)">{{ 'GPU prices' if lang == 'en' else 'GPU fiyatları' }}</a>
+      <a class="btn btn-secondary" href="/uyari/" style="margin-left:var(--sp-2)">{{ 'Price alerts' if lang == 'en' else 'Fiyat uyarısı' }}</a>
     </p>
   </section>
 </div>
+{% endblock %}
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"BreadcrumbList",
+  "itemListElement":[
+    {"@type":"ListItem","position":1,"name":{{ ('Calculator' if lang == 'en' else 'Hesaplayıcı')|tojson }},"item":{{ (site_url ~ ('/en/hesaplayici/' if lang == 'en' else '/hesaplayici/'))|tojson }}},
+    {"@type":"ListItem","position":2,"name":{{ ('Voice & media cost' if lang == 'en' else 'Ses ve medya maliyeti')|tojson }},"item":{{ canonical|tojson }}}
+  ]
+}
+</script>
 {% endblock %}
 {% block scripts %}
 {# Tum gruplarin satirlari: "Tur" degisiminde tabloyu istemci tarafinda cizmek icin.
@@ -251,6 +263,24 @@ window.__MEDIA_ROWS__ = {{ all_rows|tojson }};
     renderTable(group, num(input));
     updateTotals();
   });
+
+  /* URL query veya hash (?grup=video&miktar=30) ile acildiysa once onu uygula */
+  (function initMediaFromUrl(){
+    var params = new URLSearchParams(window.location.search);
+    var h = (window.location.hash || "").replace(/^#/, "");
+    if (h && h.indexOf("=") !== -1) {
+      new URLSearchParams(h).forEach(function(v, k){ if (!params.has(k)) params.set(k, v); });
+    }
+    var gParam = params.get("grup");
+    var mParam = params.get("miktar");
+    if (gParam && GROUPS[gParam] && grup) {
+      grup.value = gParam;
+      input.value = mParam ? mParam : GROUPS[gParam].def;
+      renderTable(gParam, num(input));
+    } else if (mParam) {
+      input.value = mParam;
+    }
+  })();
 
   /* Ilk yukleme: mevcut grup icin miktara gore toplamlari senkronla */
   updateTotals();

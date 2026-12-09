@@ -18,7 +18,7 @@ BASE_DIR = Path(__file__).parent
 TEMPLATES = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 # Statik varlik surumu: tarayici onbellegini guvenle gecersiz kilmak icin.
-ASSET_VERSION = "20261115a"
+ASSET_VERSION = "20261209a"
 
 SITE_NAME = "TokenMaliyet"
 SITE_URL = os.getenv("SITE_URL", "http://127.0.0.1:8000")
@@ -279,7 +279,7 @@ def _build_path(lang: str, cur: str, base: str) -> str:
     Yalnizca gercekten uretilmis varyant yoksa ana yola duser.
     """
     base = base.rstrip("/") or "/fiyatlar"
-    want_en = lang == "en" and base in _EN_PATHS
+    want_en = lang == "en" and (base in _EN_PATHS or base.startswith("/saglayici/"))
     want_try = cur == "TRY" and base in _TRY_PATHS
     out = ""
     if want_en:
@@ -310,7 +310,7 @@ def _cur_url(request, target: str, lang: str = "", base: str = "") -> str:
 def _hreflang_pairs(path: str, lang: str) -> list[dict]:
     """TR <-> EN eslesme ciftleri (para birimi korunarak)."""
     _, cur, base = _parse_path(path)
-    if base not in _EN_PATHS:
+    if base not in _EN_PATHS and not base.startswith("/saglayici/"):
         return []
     en_path = _build_path("en", cur, base)
     tr_path = _build_path("tr", cur, base)

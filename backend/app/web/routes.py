@@ -171,6 +171,7 @@ def prices_page(
 
 
 @router.get("/saglayici/{provider_slug}", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/en/saglayici/{provider_slug}", response_class=HTMLResponse, include_in_schema=False)
 def provider_page(provider_slug: str, request: Request, db: Session = Depends(get_session)):
     """Saglayici hub sayfasi: tum modeller, ozet istatistik ve ic baglantilar."""
     provs = queries.providers(db)
@@ -1562,9 +1563,15 @@ def sitemap(db: Session = Depends(get_session)) -> Response:
         "/en/token-sayaci", "/en/gpu-maliyetleri", "/en/hakkinda",
         "/try/fiyatlar", "/try/gpu-maliyetleri", "/en/try/fiyatlar", "/en/try/gpu-maliyetleri",
     ]
+    _all_price_rows = queries.price_rows(db)
+    _priced_providers = {
+        r.provider_slug for r in _all_price_rows
+        if r.has_tokens and not r.is_alias
+    }
     for _p in queries.providers(db):
-        urls.append(f"/saglayici/{_p.slug}")
-        urls.append(f"/en/saglayici/{_p.slug}")
+        if _p.slug in _priced_providers:
+            urls.append(f"/saglayici/{_p.slug}")
+            urls.append(f"/en/saglayici/{_p.slug}")
 
     # MODEL SAYFALARI — 28.11.2026'da genisletildi.
     #
@@ -1585,7 +1592,7 @@ def sitemap(db: Session = Depends(get_session)) -> Response:
     # (kimi-k3 fiyatsiz, kimi-k3 batch fiyatli). Sayfa tek; indekslenebilirligi
     # SLUG'un herhangi bir varyantinda fiyat olmasina bagli (routes.model_page ile ayni).
     slug_has_price: dict[str, bool] = {}
-    for row in queries.price_rows(db):
+    for row in _all_price_rows:
         if row.is_alias or row.provider_slug not in active_slugs:
             continue
         key = f"/modeller/{row.provider_slug}/{row.slug}"

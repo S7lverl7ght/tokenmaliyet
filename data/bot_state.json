@@ -1,29 +1,27 @@
 {
-  "last_run": "2026-12-20T08:00:37.202027+00:00",
+  "last_run": "2026-12-20T12:22:18.812281+00:00",
   "last_summary": {
-    "started_at": "2026-12-20T07:59:07.619012+00:00",
+    "started_at": "2026-12-20T12:21:08.197109+00:00",
     "only": null,
     "tokens": {
-      "parsed": 1518,
-      "new": 1518,
+      "parsed": 1519,
+      "new": 1519,
       "failed": []
     },
     "qa": {
-      "passed": 1461,
+      "passed": 1462,
       "failed": 57
     },
     "approval": {
-      "approved": 1461,
+      "approved": 1462,
       "held_for_review": 0
     },
     "gpu": {
-      "quotes": 141,
-      "new": 139,
-      "failed": [
-        "lambda: fetch failed: https://lambda.ai/pricing: Client error '403 Forbidden' for url 'https://lambda.com/pricing'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
-      ]
+      "quotes": 159,
+      "new": 157,
+      "failed": []
     },
-    "finished_at": "2026-12-20T08:00:37.202027+00:00"
+    "finished_at": "2026-12-20T12:22:18.812281+00:00"
   },
-  "runs": 213
+  "runs": 214
 }

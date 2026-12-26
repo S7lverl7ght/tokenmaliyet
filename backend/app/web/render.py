@@ -307,13 +307,14 @@ def _cur_url(request, target: str, lang: str = "", base: str = "") -> str:
     return _build_path(lang or "tr", target, base)
 
 
-def _hreflang_pairs(path: str, lang: str) -> list[dict]:
+def _hreflang_pairs(path: str, lang: str, cur: str = "") -> list[dict]:
     """TR <-> EN eslesme ciftleri (para birimi korunarak)."""
-    _, cur, base = _parse_path(path)
+    _, path_cur, base = _parse_path(path)
     if base not in _EN_PATHS and not base.startswith("/saglayici/"):
         return []
-    en_path = _build_path("en", cur, base)
-    tr_path = _build_path("tr", cur, base)
+    effective_cur = cur or path_cur
+    en_path = _build_path("en", effective_cur, base)
+    tr_path = _build_path("tr", effective_cur, base)
     pairs = [{"lang": "tr", "url": canonical_url(tr_path)}]
     # Ingilizce varyanti yalnizca GERCEKTEN varsa bildirilir; olmayan adres hreflang'e yazilmaz.
     if en_path != tr_path:
@@ -400,7 +401,7 @@ def base_context(db: Session, request, **extra) -> dict:
         "request": request,
         "noindex": False,
         "turnstile_site_key": os.getenv("TURNSTILE_SITE_KEY", "0x4AAAAAAF_TxkQHNciYw5a6"),
-        "hreflang_pairs": _hreflang_pairs(request.url.path, lang),
+        "hreflang_pairs": _hreflang_pairs(request.url.path, lang, currency),
         "cur_usd_url": _cur_url(request, "USD", lang, _path_base),
         "cur_try_url": _cur_url(request, "TRY", lang, _path_base),
         "lang_tr_url": _lang_url(request, "tr", currency, _path_base),

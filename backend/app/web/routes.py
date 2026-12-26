@@ -1545,103 +1545,112 @@ def sitemap(db: Session = Depends(get_session)) -> Response:
         )
     )
     lastmod = (last_obs.date().isoformat() if last_obs else _dt.date.today().isoformat())
+    STATIC_LASTMOD = "2026-12-09"
+    guides_lastmod = max((g.updated_iso for g in GUIDES), default=STATIC_LASTMOD)
 
     # DIKKAT: kok adres "/" sitemap'e GIRMEZ. Cloudflare Pages'te "/" 301 ile
     # /hesaplayici/ adresine gidiyor; sitemap'te yonlendiren adres bulunmamali.
-    urls: list[str] = [
-        "/hesaplayici", "/hesaplayici/ses-maliyeti", "/fiyatlar", "/karsilastir", "/token-sayaci",
-        "/danismanlik", "/gpu-maliyetleri", "/rehber", "/hakkinda",
-        "/api-dokumantasyon", "/gizlilik", "/kullanim-kosullari", "/iletisim", "/duzeltmeler",
-        "/turkce-token-maliyeti", "/degisiklikler",
-    ]
-    urls += [f"/rehber/{g.slug}" for g in GUIDES]
-
-    # Ingilizce varyantlar (statik export /en/ altina uretiyor)
-    # Yalnizca GERCEKTEN var olan ve indekslenebilir Ingilizce sayfalar.
-    # /en/uyari bilincli olarak noindex (form sayfasi) -> sitemap'e girmez.
-    urls += [
-        "/en/fiyatlar", "/en/hesaplayici", "/en/hesaplayici/ses-maliyeti", "/en/karsilastir",
-        "/en/token-sayaci", "/en/gpu-maliyetleri", "/en/hakkinda",
+    dynamic_paths = [
+        "/hesaplayici", "/fiyatlar", "/karsilastir", "/gpu-maliyetleri", "/degisiklikler",
+        "/en/fiyatlar", "/en/hesaplayici", "/en/karsilastir", "/en/gpu-maliyetleri",
         "/try/fiyatlar", "/try/gpu-maliyetleri", "/en/try/fiyatlar", "/en/try/gpu-maliyetleri",
     ]
+    static_paths = [
+        "/hesaplayici/ses-maliyeti", "/en/hesaplayici/ses-maliyeti",
+        "/token-sayaci", "/en/token-sayaci",
+        "/danismanlik", "/hakkinda", "/en/hakkinda",
+        "/api-dokumantasyon", "/gizlilik", "/kullanim-kosullari",
+        "/iletisim", "/duzeltmeler", "/turkce-token-maliyeti",
+    ]
+    entries: list[tuple[str, str, str]] = []
+    for p in dynamic_paths:
+        entries.append((p, lastmod, "daily"))
+    for p in static_paths:
+        entries.append((p, STATIC_LASTMOD, "monthly"))
+    entries.append(("/rehber", guides_lastmod, "weekly"))
+    for g in GUIDES:
+        entries.append((f"/rehber/{g.slug}", g.updated_iso, "weekly"))
+
     _all_price_rows = queries.price_rows(db)
     _priced_providers = {
         r.provider_slug for r in _all_price_rows
         if r.has_tokens and not r.is_alias
     }
+    _prov_lastmod: dict[str, str] = {}
+    for r in _all_price_rows:
+        if r.is_alias or not r.observed_at:
+            continue
+        d = r.observed_at.date().isoformat()
+        if d > _prov_lastmod.get(r.provider_slug, ""):
+            _prov_lastmod[r.provider_slug] = d
     for _p in queries.providers(db):
         if _p.slug in _priced_providers:
-            urls.append(f"/saglayici/{_p.slug}")
-            urls.append(f"/en/saglayici/{_p.slug}")
+            _plm = _prov_lastmod.get(_p.slug, lastmod)
+            entries.append((f"/saglayici/{_p.slug}", _plm, "daily"))
+            entries.append((f"/en/saglayici/{_p.slug}", _plm, "daily"))
 
-    # MODEL SAYFALARI — 28.11.2026'da genisletildi.
-    #
-    # ONCE: yalnizca is_indexable() ~60 sayfa. Digerleri hem sitemap disi hem noindex.
-    # Search Console "noindex etiketi tarafindan haric tutuldu - 100 sayfa" dedi.
-    # Bu sayfalar artik bos degil: aylik maliyet tablosu, fiyat siralamasi,
-    # onbellek tasarrufu iceriyorlar (~520 kelime).
-    #
-    # YENI: token fiyati olan her model (alias haric) sitemap'e girer.
-    # Ust sinir 500: tek sitemap dosyasi siniri 50.000 ama tarama butcesi icin
-    # makul bir tavana oturtuyoruz.
-    # Yalnizca AKTIF ve GERCEK saglayicilar. Test/sentetik kayitlar
-    # (or. "testprov") sitemap'e girmemeli: model sayfalari 404 donuyor ve
-    # Google "sitemap'teki URL 404" diye isaretliyor.
     active_slugs = {p.slug for p in queries.providers(db)}
 
-    # SLUG BAZINDA fiyat kontrolu: ayni modelin fiyatsiz + fiyatli varyanti olabilir
-    # (kimi-k3 fiyatsiz, kimi-k3 batch fiyatli). Sayfa tek; indekslenebilirligi
-    # SLUG'un herhangi bir varyantinda fiyat olmasina bagli (routes.model_page ile ayni).
+    # SLUG BAZINDA fiyat kontrolu ve gercek lastmod tarihi.
     slug_has_price: dict[str, bool] = {}
+    slug_lastmod: dict[str, str] = {}
     for row in _all_price_rows:
         if row.is_alias or row.provider_slug not in active_slugs:
             continue
         key = f"/modeller/{row.provider_slug}/{row.slug}"
         priced = row.dim("input") is not None and row.dim("output") is not None
         slug_has_price[key] = slug_has_price.get(key, False) or priced
+        if row.observed_at:
+            d = row.observed_at.date().isoformat()
+            if d > slug_lastmod.get(key, ""):
+                slug_lastmod[key] = d
 
+    model_count = 0
     for path, priced in slug_has_price.items():
         if not priced:
             continue          # fiyati yok -> indekslenecek icerik yok
-        urls.append(path)
-        if len([u for u in urls if u.startswith("/modeller/")]) >= 500:
+        entries.append((path, slug_lastmod.get(path, lastmod), "daily"))
+        model_count += 1
+        if model_count >= 500:
             break
 
     body = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ]
-    for path in urls:
+    for path, lm, freq in entries:
         body.append(
             f"<url><loc>{canonical_url(path)}</loc>"
-            f"<lastmod>{lastmod}</lastmod><changefreq>daily</changefreq></url>"
+            f"<lastmod>{lm}</lastmod><changefreq>{freq}</changefreq></url>"
         )
 
-    # GPU ailesi sayfalari (rapor 4. tur bolum 4)
-    fams = sorted({p.gpu_family for p in db.query(GpuPrice).filter(GpuPrice.status == "approved").all()})
-    # Tum GPU aileleri: her biri ozgun baslikli, indekslenebilir sayfa.
-    for fam in fams:
+    # GPU ailesi sayfalari (rapor 4. tur bolum 4) — aile bazinda gercek lastmod.
+    fam_lastmod: dict[str, str] = {}
+    for p in db.query(GpuPrice).filter(GpuPrice.status == "approved").all():
+        d = p.observed_at.date().isoformat() if p.observed_at else lastmod
+        if d > fam_lastmod.get(p.gpu_family, ""):
+            fam_lastmod[p.gpu_family] = d
+    for fam in sorted(fam_lastmod):
         slug = fam.lower().replace(" ", "-")
         body.append(
             f"<url><loc>{canonical_url(f'/gpu/{slug}')}</loc>"
-            f"<lastmod>{lastmod}</lastmod><changefreq>daily</changefreq></url>"
+            f"<lastmod>{fam_lastmod[fam]}</lastmod><changefreq>daily</changefreq></url>"
         )
 
     # Programatik karsilastirma sayfalari — export_static.py ile AYNI kaynak.
-    # ONEMLI: burada ayri bir "ilk 8 modelin kombinasyonu" mantigi vardi; export
-    # 60 cift uretirken sitemap 21 gosteriyordu. Artik tek kaynak kullanilir.
     from .compare_pairs import comparison_pairs as _cmp_pairs
 
-    for _a, _b in _cmp_pairs(queries.price_rows(db)):
+    for _a, _b in _cmp_pairs(_all_price_rows):
         _slug = f"{_a.slug}-vs-{_b.slug}".replace("/", "-").lower()[:120]
+        _dates = [x.observed_at.date().isoformat() for x in (_a, _b) if x.observed_at]
+        _clm = max(_dates) if _dates else lastmod
         body.append(
             f"<url><loc>{canonical_url(f'/karsilastir/{_slug}')}</loc>"
-            f"<lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq></url>"
+            f"<lastmod>{_clm}</lastmod><changefreq>weekly</changefreq></url>"
         )
-        # Ingilizce karsiligi da gercekten uretiliyor (export_static.py) -> listelenmeli.
         body.append(
             f"<url><loc>{canonical_url(f'/en/karsilastir/{_slug}')}</loc>"
-            f"<lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq></url>"
+            f"<lastmod>{_clm}</lastmod><changefreq>weekly</changefreq></url>"
         )
 
     body.append("</urlset>")

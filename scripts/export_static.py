@@ -128,8 +128,8 @@ def main() -> int:
     with SessionLocal() as _pdb:
         _provs = queries.providers(_pdb)
     for _prov in _provs:
-        for _prefix, _qparams in (("", {}), ("en", {"lang": "en", "currency": "USD"})):
-            _resp = client.get(f"/saglayici/{_prov.slug}", params=_qparams)
+        for _prefix, _path in (("", f"/saglayici/{_prov.slug}"), ("en", f"/en/saglayici/{_prov.slug}")):
+            _resp = client.get(_path)
             if _resp.status_code != 200:
                 continue
             _out = (DIST / _prefix / "saglayici" / _prov.slug / "index.html") if _prefix else (DIST / "saglayici" / _prov.slug / "index.html")
@@ -165,10 +165,10 @@ def main() -> int:
         import json as _gpu_json
         import re as _re
 
-        fam_title = f"{fam} GPU fiyatlari — saatlik kiralama | TokenMaliyet"
+        fam_title = f"{fam} GPU fiyatları — saatlik kiralama | TokenMaliyet"
         fam_desc = (
-            f"{fam} GPU kiralama fiyatlari: Runpod, Vast.ai, DataCrunch, Lambda ve "
-            f"Hyperstack saatlik ucretleri, kaynak baglantisiyla."
+            f"{fam} GPU kiralama fiyatları: Runpod, Vast.ai, DataCrunch, Lambda ve "
+            f"Hyperstack saatlik ücretleri, kaynak bağlantısıyla."
         )[:155]
         html = _re.sub(r"<title>.*?</title>", f"<title>{fam_title}</title>", html, count=1, flags=_re.S)
         html = _re.sub(r'<meta name="description" content="[^"]*">',
@@ -178,7 +178,9 @@ def main() -> int:
         html = _re.sub(r'<meta property="og:description" content="[^"]*">',
                        f'<meta property="og:description" content="{fam_desc}">', html, count=1)
         html = _re.sub(r"<h1[^>]*>GPU kiralama maliyetleri</h1>",
-                       f"<h1>{fam} GPU kiralama fiyatlari</h1>", html, count=1)
+                       f"<h1>{fam} GPU kiralama fiyatları</h1>", html, count=1)
+        # /en/gpu/<slug>/ yok -> /gpu-maliyetleri/'ye isaret eden hatali hreflang satirlarini kaldir
+        html = _re.sub(r'\s*<link rel="alternate" hreflang="[^"]+" href="[^"]+">', "", html)
 
         # Her GPU alt sayfasi kendi Dataset + BreadcrumbList JSON-LD verisini tasimali (09.12.2026)
         def _patch_gpu_ld(m):
@@ -187,7 +189,7 @@ def main() -> int:
             except Exception:
                 return m.group(0)
             if data.get("@type") == "Dataset":
-                data["name"] = f"{fam} GPU kiralama fiyatlari"
+                data["name"] = f"{fam} GPU kiralama fiyatları"
                 data["description"] = fam_desc
                 data["url"] = f"https://tokenmaliyet.com/gpu/{slug}/"
                 data.setdefault("license", "https://creativecommons.org/licenses/by/4.0/")
@@ -242,9 +244,14 @@ def main() -> int:
             cmp_title = f"{_short_slug(a.slug, 22)} vs {_short_slug(b.slug, 22)}"
 
         cmp_desc = (
-            f"{a.name} ve {b.name} aylik maliyet karsilastirmasi: 100M girdi + "
-            f"25M cikti token varsayimiyla USD ve TRY fark."
+            f"{a.name} ve {b.name} aylık maliyet karşılaştırması: 100M girdi + "
+            f"25M çıktı token varsayımıyla USD ve TRY fark."
         )[:155]
+        cmp_hreflang = (
+            f'<link rel="alternate" hreflang="tr" href="https://tokenmaliyet.com/karsilastir/{slug}/">\n  '
+            f'<link rel="alternate" hreflang="en" href="https://tokenmaliyet.com/en/karsilastir/{slug}/">\n  '
+            f'<link rel="alternate" hreflang="x-default" href="https://tokenmaliyet.com/karsilastir/{slug}/">'
+        )
         html = _re2.sub(r"<title>.*?</title>", f"<title>{cmp_title}</title>", html, count=1, flags=_re2.S)
         html = _re2.sub(r'<meta name="description" content="[^"]*">',
                         f'<meta name="description" content="{cmp_desc}">', html, count=1)
@@ -252,6 +259,9 @@ def main() -> int:
                         f'<meta property="og:title" content="{cmp_title}">', html, count=1)
         html = _re2.sub(r'<meta property="og:description" content="[^"]*">',
                         f'<meta property="og:description" content="{cmp_desc}">', html, count=1)
+        html = _re2.sub(r"<h1>Modelleri karşılaştır</h1>",
+                        f"<h1>{a.name} vs {b.name} — maliyet karşılaştırması</h1>", html, count=1)
+        html = _re2.sub(r'(<link rel="alternate" hreflang="[^"]+" href="[^"]+">\s*)+', cmp_hreflang + "\n  ", html, count=1)
         target.write_text(html, encoding="utf-8")
 
         # --- EN karsilastirma sayfasi (global trafik) ---
@@ -278,6 +288,9 @@ def main() -> int:
                                f'<meta property="og:title" content="{en_title}">', html_en, count=1)
             html_en = _re2.sub(r'<meta property="og:description" content="[^"]*">',
                                f'<meta property="og:description" content="{en_desc}">', html_en, count=1)
+            html_en = _re2.sub(r"<h1>Compare models</h1>",
+                               f"<h1>{a.name} vs {b.name} — API cost comparison</h1>", html_en, count=1)
+            html_en = _re2.sub(r'(<link rel="alternate" hreflang="[^"]+" href="[^"]+">\s*)+', cmp_hreflang + "\n  ", html_en, count=1)
             target_en.write_text(html_en, encoding="utf-8")
 
     # Cloudflare Pages guvenlik basliklari (rapor 4. tur bolum 6)
@@ -450,16 +463,45 @@ def main() -> int:
     # kullanici once isini gormeli. Fiyat listesi menude.
     # Cloudflare Pages: GERCEK 301 (meta refresh degil, rapor 6. tur HATA-7).
     # _redirects yalnizca kok dizine uygulanir; bilinmeyen yollar 404 donmeye devam eder.
-    (DIST / "_redirects").write_text(
-        "# Cloudflare Pages yonlendirmeleri\n"
-        "# Ana sayfa = hesaplayici (sitenin ana isi)\n"
-        "/                /hesaplayici/    301\n"
-        "# Eski /docs baglantilari (FastAPI varsayilani) artik gercek API sayfasina gider.\n"
-        "# Statik sitede Python sunucu yok; bu yuzden yonlendirme Pages katmaninda yapilir.\n"
-        "/docs            /api-dokumantasyon/    301\n"
-        "/docs/*          /api-dokumantasyon/    301\n",
-        encoding="utf-8",
-    )
+    _retired_claude_cmp = [
+        "claude-sonnet-4.5-vs-claude-sonnet-4.6",
+        "claude-opus-4.5-vs-claude-opus-4.7",
+        "claude-sonnet-4.5-vs-claude-opus-4.7",
+        "claude-sonnet-4.5-vs-claude-opus-4.8",
+        "claude-opus-4.5-vs-claude-opus-4.6",
+        "claude-opus-4.6-vs-claude-fable-5",
+        "claude-opus-4.5-vs-claude-sonnet-4.6",
+        "claude-sonnet-4.5-vs-claude-opus-4.6",
+        "claude-sonnet-4.5-vs-claude-opus-5",
+        "claude-opus-4.5-vs-claude-fable-5",
+        "claude-opus-4.6-vs-claude-opus-5",
+        "claude-opus-4.5-vs-claude-opus-5",
+        "claude-sonnet-4.5-vs-claude-fable-5",
+        "claude-opus-4.6-vs-claude-opus-4.8",
+        "claude-opus-4.7-vs-claude-sonnet-4.6",
+        "claude-opus-4.5-vs-claude-opus-4.8",
+        "claude-opus-4.7-vs-claude-opus-4.8",
+        "claude-opus-4.6-vs-claude-sonnet-4.6",
+    ]
+    _redirects_lines = [
+        "# Cloudflare Pages yonlendirmeleri",
+        "# Ana sayfa = hesaplayici (sitenin ana isi)",
+        "/                /hesaplayici/    301",
+        "# Eski /docs baglantilari (FastAPI varsayilani) artik gercek API sayfasina gider.",
+        "# Statik sitede Python sunucu yok; bu yuzden yonlendirme Pages katmaninda yapilir.",
+        "/docs            /api-dokumantasyon/    301",
+        "/docs/*          /api-dokumantasyon/    301",
+        "# Emekli / indekslenmis 404 adresleri (26.12.2026 Search Console)",
+        "/modeller        /fiyatlar/    301",
+        "/modeller/       /fiyatlar/    301",
+        "/modeller/openrouter/deepseek/deepseek-flash-latest    /modeller/deepseek/deepseek-flash/    301",
+        "/modeller/openrouter/deepseek/deepseek-flash-latest/   /modeller/deepseek/deepseek-flash/    301",
+    ]
+    for _rc in _retired_claude_cmp:
+        if not (DIST / "karsilastir" / _rc / "index.html").exists():
+            _redirects_lines.append(f"/karsilastir/{_rc}    /saglayici/anthropic/    301")
+            _redirects_lines.append(f"/karsilastir/{_rc}/   /saglayici/anthropic/    301")
+    (DIST / "_redirects").write_text("\n".join(_redirects_lines) + "\n", encoding="utf-8")
     # _redirects desteklemeyen ortamlar icin (yerel onizleme) kucuk yedek sayfa.
     (DIST / "index.html").write_text(
         '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">'
@@ -671,13 +713,14 @@ def _finalize_pages() -> None:
     import re as _re
 
     base = "https://tokenmaliyet.com"
-    href_re = _re.compile(r'href="(/[^"#?]*)"')
+    href_re = _re.compile(r'href="(/[^"#?]*)(#[^"]*)?"')
     can_re = _re.compile(r'<link rel="canonical" href="[^"]*">')
     og_re = _re.compile(r'<meta property="og:url" content="[^"]*">')
     og_desc_re = _re.compile(r'<meta property="og:description" content="[^"]*">')
 
     def fix_href(match):
         path = match.group(1)
+        frag = match.group(2) or ""
         if path == "/" or path.endswith("/"):
             return match.group(0)
         if path.startswith(("/static/", "/api/", "/functions/")):
@@ -685,7 +728,7 @@ def _finalize_pages() -> None:
         last = path.rsplit("/", 1)[-1]
         if "." in last:
             return match.group(0)
-        return f'href="{path}/"'
+        return f'href="{path}/{frag}"'
 
     title_re = _re.compile(r"<title>(.*?)</title>", _re.S)
     MAX_TITLE = 60

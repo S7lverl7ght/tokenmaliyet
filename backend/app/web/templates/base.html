@@ -36,16 +36,17 @@
 <script>try{var t=localStorage.getItem("amm-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 {% block head_extra %}{% endblock %}
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":{{ site_name|tojson }},"url":{{ site_url|tojson }},"inLanguage":"tr-TR"}
+{"@context":"https://schema.org","@type":"WebSite","name":{{ site_name|tojson }},"url":{{ site_url|tojson }},"inLanguage":{{ ('en-US' if lang == 'en' else 'tr-TR')|tojson }}}
 </script>
 {% block structured_data %}{% endblock %}
 </head>
 <body data-fx="{{ fx_rate or '' }}">
 <a class="skip-link" href="#main">{{ t('a11y.skip') }}</a>
 
+{% set ep = '/en' if lang == 'en' else '' %}
 <header class="site-header">
   <div class="inner">
-    <a class="brand" href="/" aria-label="{{ site_name }} {{ 'home' if lang == 'en' else 'ana sayfa' }}">
+    <a class="brand" href="{{ ep }}/hesaplayici/" aria-label="{{ site_name }} {{ 'home' if lang == 'en' else 'ana sayfa' }}">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M4 19v-5.5" stroke="white" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
@@ -60,8 +61,8 @@
       </span>
     </a>
     <nav class="nav" id="nav" aria-label="{{ t('nav.menu') }}" data-open="false">
-      <a href="/fiyatlar" {% if nav == 'fiyatlar' %}aria-current="page"{% endif %}>{{ t('nav.prices') }}</a>
-      <a href="/gpu-maliyetleri" {% if nav == 'gpu' %}aria-current="page"{% endif %}>GPU</a>
+      <a href="{{ ep }}/fiyatlar/" {% if nav == 'fiyatlar' %}aria-current="page"{% endif %}>{{ t('nav.prices') }}</a>
+      <a href="{{ ep }}/gpu-maliyetleri/" {% if nav == 'gpu' %}aria-current="page"{% endif %}>GPU</a>
 
       {# Araclar tek baslik altinda toplanir (rapor 3. tur: 9 link menüyü sikistiriyordu). #}
       <div class="nav-group" data-open="false">
@@ -70,23 +71,21 @@
           {{ t('nav.tools') }} <span aria-hidden="true" class="nav-caret">▾</span>
         </button>
         <div class="nav-menu" role="group" aria-label="{{ t('nav.tools') }}">
-          <a href="/hesaplayici" {% if nav == 'hesaplayici' %}aria-current="page"{% endif %}>{{ t('nav.calculator') }}</a>
-          <a href="/karsilastir" {% if nav == 'karsilastir' %}aria-current="page"{% endif %}>{{ t('nav.compare') }}</a>
-          <a href="/token-sayaci" {% if path == '/token-sayaci' %}aria-current="page"{% endif %}>{{ t('nav.token') }}</a>
-          <a href="/hesaplayici/ses-maliyeti" {% if path == '/hesaplayici/ses-maliyeti' %}aria-current="page"{% endif %}>{{ 'Voice & media cost' if lang == 'en' else 'Ses ve medya maliyeti' }}</a>
-          <a href="/turkce-token-maliyeti" {% if path == '/turkce-token-maliyeti' %}aria-current="page"{% endif %}>{{ t('nav.tr_difference') }}</a>
+          <a href="{{ ep }}/hesaplayici/" {% if nav == 'hesaplayici' %}aria-current="page"{% endif %}>{{ t('nav.calculator') }}</a>
+          <a href="{{ ep }}/karsilastir/" {% if nav == 'karsilastir' %}aria-current="page"{% endif %}>{{ t('nav.compare') }}</a>
+          <a href="{{ ep }}/token-sayaci/" {% if path == '/token-sayaci' %}aria-current="page"{% endif %}>{{ t('nav.token') }}</a>
+          <a href="{{ ep }}/hesaplayici/ses-maliyeti/" {% if path == '/hesaplayici/ses-maliyeti' %}aria-current="page"{% endif %}>{{ 'Voice & media cost' if lang == 'en' else 'Ses ve medya maliyeti' }}</a>
+          <a href="/turkce-token-maliyeti/" {% if path == '/turkce-token-maliyeti' %}aria-current="page"{% endif %}>{{ t('nav.tr_difference') }}</a>
         </div>
       </div>
 
-      <a href="/degisiklikler" {% if nav == 'degisiklikler' %}aria-current="page"{% endif %}>{{ t('nav.changes') }}</a>
-      <a href="/rehber" {% if nav == 'rehber' %}aria-current="page"{% endif %}>{{ t('nav.guides') }}</a>
-      <a href="/hakkinda" {% if nav == 'hakkinda' %}aria-current="page"{% endif %}>{{ t('nav.about') }}</a>
-      <a href="/danismanlik" {% if nav == 'danismanlik' %}aria-current="page"{% endif %}>{{ 'Cost audit' if lang == 'en' else 'Maliyet denetimi' }}</a>
+      <a href="/degisiklikler/" {% if nav == 'degisiklikler' %}aria-current="page"{% endif %}>{{ t('nav.changes') }}</a>
+      <a href="/rehber/" {% if nav == 'rehber' %}aria-current="page"{% endif %}>{{ t('nav.guides') }}</a>
+      <a href="{{ ep }}/hakkinda/" {% if nav == 'hakkinda' %}aria-current="page"{% endif %}>{{ t('nav.about') }}</a>
+      <a href="/danismanlik/" {% if nav == 'danismanlik' %}aria-current="page"{% endif %}>{{ 'Cost audit' if lang == 'en' else 'Maliyet denetimi' }}</a>
     </nav>
     <div class="header-tools">
-      <form method="get" action="{{ path }}" class="pref-form" aria-label="{{ t('pref.label') }}">
-        {% for k, v in (keep_params or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-        <input type="hidden" name="lang" value="{{ lang }}">
+      <div class="pref-form" role="group" aria-label="{{ t('pref.label') }}">
         <span class="lang-switch" role="group" aria-label="{{ t('common.currency') }}">
           <a href="{{ cur_usd_url }}" {% if currency != 'TRY' %}aria-current="true"{% endif %}>USD</a>
           <a href="{{ cur_try_url }}" {% if currency == 'TRY' %}aria-current="true"{% endif %}>TRY</a>
@@ -97,10 +96,9 @@
           <a href="{{ lang_tr_url }}" hreflang="tr" {% if lang != 'en' %}aria-current="true"{% endif %}>TR</a>
           <a href="{{ lang_en_url }}" hreflang="en" {% if lang == 'en' %}aria-current="true"{% endif %}>EN</a>
         </span>
-        <noscript><button class="btn btn-secondary" type="submit">Uygula</button></noscript>
-      </form>
+      </div>
       {% if nav != 'fiyatlar' %}
-      <a class="btn btn-secondary" href="/fiyatlar#filtreler" style="min-height:38px">{{ t('nav.search') }}</a>
+      <a class="btn btn-secondary" href="{{ ep }}/fiyatlar/#filtreler" style="min-height:38px">{{ t('nav.search') }}</a>
       {% endif %}
       <button class="icon-btn" id="theme-toggle" type="button" aria-label="{{ t('theme.toggle') }}" title="{{ t('theme.toggle') }}">
         <span aria-hidden="true" id="theme-icon">◐</span>
@@ -122,10 +120,10 @@
       <div>
         <h4>{{ 'Data' if lang == 'en' else 'Veri' }}</h4>
         <ul>
-          <li><a href="/fiyatlar">{{ 'Price list' if lang == 'en' else 'Fiyat listesi' }}</a></li>
-          <li><a href="/karsilastir">{{ t('footer.compare') }}</a></li>
-          <li><a href="/hesaplayici">{{ t('footer.calculator') }}</a></li>
-          <li><a href="/gpu-maliyetleri">{{ 'GPU costs' if lang == 'en' else 'GPU maliyetleri' }}</a></li>
+          <li><a href="{{ ep }}/fiyatlar/">{{ 'Price list' if lang == 'en' else 'Fiyat listesi' }}</a></li>
+          <li><a href="{{ ep }}/karsilastir/">{{ t('footer.compare') }}</a></li>
+          <li><a href="{{ ep }}/hesaplayici/">{{ t('footer.calculator') }}</a></li>
+          <li><a href="{{ ep }}/gpu-maliyetleri/">{{ 'GPU costs' if lang == 'en' else 'GPU maliyetleri' }}</a></li>
         </ul>
       </div>
       <div>
@@ -139,20 +137,20 @@
       <div>
         <h4>{{ t('footer.product') }}</h4>
         <ul>
-          <li><a href="/token-sayaci">{{ t('nav.token') }}</a></li>
-          <li><a href="/rehber">{{ 'Guides' if lang == 'en' else 'Rehberler' }}</a></li>
-          <li><a href="/hakkinda">{{ t('footer.about') }}</a></li>
+          <li><a href="{{ ep }}/token-sayaci/">{{ t('nav.token') }}</a></li>
+          <li><a href="/rehber/">{{ 'Guides' if lang == 'en' else 'Rehberler' }}</a></li>
+          <li><a href="{{ ep }}/hakkinda/">{{ t('footer.about') }}</a></li>
           <li><a href="/api/v1/prices" rel="nofollow">{{ 'Price data (JSON)' if lang == 'en' else 'Fiyat verisi (JSON)' }}</a></li>
-          <li><a href="/api-dokumantasyon">{{ t('footer.api_docs') }}</a></li>
+          <li><a href="/api-dokumantasyon/">{{ t('footer.api_docs') }}</a></li>
         </ul>
       </div>
       <div>
         <h4>{{ 'Company' if lang == 'en' else 'Kurumsal' }}</h4>
         <ul>
-          <li><a href="/iletisim">{{ t('footer.contact') }}</a></li>
-          <li><a href="/duzeltmeler">{{ t('footer.corrections') }}</a></li>
-          <li><a href="/gizlilik">{{ t('footer.privacy') }}</a></li>
-          <li><a href="/kullanim-kosullari">{{ 'Terms of use' if lang == 'en' else 'Kullanım koşulları' }}</a></li>
+          <li><a href="/iletisim/">{{ t('footer.contact') }}</a></li>
+          <li><a href="/duzeltmeler/">{{ t('footer.corrections') }}</a></li>
+          <li><a href="/gizlilik/">{{ t('footer.privacy') }}</a></li>
+          <li><a href="/kullanim-kosullari/">{{ 'Terms of use' if lang == 'en' else 'Kullanım koşulları' }}</a></li>
         </ul>
       </div>
     </div>
@@ -161,9 +159,9 @@
       {{ t('footer.disclaimer_data') }}</p>
       <p class="mt-2"><em>{{ t('footer.disclaimer_warn') }}</em>
       {{ t('footer.disclaimer_tax') }}
-      {{ t('footer.disclaimer_estimate') }} {{ t('footer.report_error') }} <a href="/iletisim">{{ t('footer.contact') }}</a>.</p>
+      {{ t('footer.disclaimer_estimate') }} {{ t('footer.report_error') }} <a href="/iletisim/">{{ t('footer.contact') }}</a>.</p>
       <p class="mt-2">{{ t('footer.last_check') }}: {{ last_checked }} · {{ t('footer.no_cookies') }} ·
-      <a href="/gizlilik">{{ t('footer.privacy') }}</a> · <a href="/duzeltmeler">{{ t('footer.corrections') }}</a></p>
+      <a href="/gizlilik/">{{ t('footer.privacy') }}</a> · <a href="/duzeltmeler/">{{ t('footer.corrections') }}</a></p>
     </div>
   </div>
 </footer>

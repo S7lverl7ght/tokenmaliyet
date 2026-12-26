@@ -164,7 +164,7 @@ def test_consulting_route_and_nav():
     r = read(ROOT / "backend" / "app" / "web" / "routes.py")
     b = read(ROOT / "backend" / "app" / "web" / "templates" / "base.html")
     assert '"/danismanlik"' in r
-    assert 'href="/danismanlik"' in b
+    assert 'href="/danismanlik/"' in b
 
 
 # ---------- 3.6: guvenlik sertlestirme ----------

@@ -33,6 +33,15 @@ PREFERRED_PAIRS: list[tuple[str, str]] = [
     ("gpt-6-1-sol", "gpt-6-luna"),
     ("gemini-3-flash-preview", "gemini-2.5-flash"),
     ("claude-fable-5", "claude-opus-5"),
+    ("gpt-6-2-sol", "claude-sonnet-4.6"),
+    ("gpt-6-luna", "claude-opus-5"),
+    ("gpt-6-1-terra", "claude-opus-4.8"),
+    ("gpt-6-2-astra", "claude-opus-4.7"),
+    ("gpt-6-2-astra", "claude-fable-5"),
+    ("claude-sonnet-5.6", "gpt-6-2-astra"),
+    ("claude-opus-5.6", "gpt-6-2-astra"),
+    ("claude-sonnet-5.6", "gemini-2.5-pro"),
+    ("claude-opus-5.6", "deepseek-v4-pro"),
 ]
 
 MAX_PAIRS = 60
@@ -92,9 +101,29 @@ def comparison_pairs(rows, is_indexable=None) -> list[tuple]:
         seen.add(key)
         out.append((a, b))
 
-    # 2) Sohbet modelleri arasinda capraz-saglayici kombinasyonlar
-    chats = [r for r in pool if _kind(r.name) == "chat"]
-    for a, b in itertools.combinations(chats[:12], 2):
+    # 2) Sohbet modelleri arasinda dengeli capraz-saglayici kombinasyonlar.
+    #    ONCE: chats[:12] alfabetik saglayici sirasindan geliyordu; Anthropic 16 model
+    #    olunca ilk 12'nin tamami Anthropic olup tum otomatik ciftler atlaniyordu.
+    by_prov: dict[str, list] = {}
+    for r in pool:
+        if _kind(r.name) == "chat":
+            by_prov.setdefault(r.provider_slug, []).append(r)
+    for prov_models in by_prov.values():
+        prov_models.sort(key=lambda x: x.slug)
+
+    selected_chats: list = []
+    sorted_provs = sorted(by_prov)
+    for idx in range(4):
+        for pslug in sorted_provs:
+            plist = by_prov[pslug]
+            if idx < len(plist):
+                selected_chats.append(plist[idx])
+                if len(selected_chats) >= 16:
+                    break
+        if len(selected_chats) >= 16:
+            break
+
+    for a, b in itertools.combinations(selected_chats, 2):
         if a.provider_slug == b.provider_slug:
             continue  # ayni saglayici icinde ust/alt segment zaten elle secildi
         key = tuple(sorted((a.name, b.name)))

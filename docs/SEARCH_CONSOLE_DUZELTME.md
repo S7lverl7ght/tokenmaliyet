@@ -103,3 +103,22 @@ sitemap <-> noindex çakışması             0
 ## Not: `/uyari` bilinçli olarak noindex
 
 Form sayfası; indekslenecek içerik yok ve sitemap'te de yer almıyor. Bu doğru davranış.
+
+## 26.12.2026 — Search Console Derin Denetim ve Düzeltmeler
+
+18 Search Console CSV dışa aktarımı ve canlı site taraması sonucunda şu kök nedenler tespit edilip kapatıldı:
+
+1. **Canlı 404'ler (36 etkilenen / 24 canlı 404):**
+   - `compare_pairs.py`: Anthropic 16 modele ulaşınca `chats[:12]` yalnızca Anthropic seçip tüm otomatik çapraz-sağlayıcı çiftleri atlıyordu. Sağlayıcı bazında dengeli (round-robin) seçim getirildi ve taranan 5 EN GPT-6 vs Claude çifti `PREFERRED_PAIRS` listesine eklendi.
+   - `_redirects`: Emekli `/modeller/`, `/modeller/openrouter/deepseek/deepseek-flash-latest/` ve 18 eski Claude karşılaştırma URL'si `301` ile ilgili aktif sayfalara yönlendirildi.
+2. **Yönlendirmeli sayfa doğrulama hataları (14 başarısız / 109 eğik çizgisiz URL):**
+   - `base.html`: Eğik çizgisiz `action="{{ path }}"` üreten gereksiz `<form class="pref-form">` kaldırılıp `<div class="pref-form" role="group">` yapıldı; `brand` linki `href="/"` yerine `href="{{ ep }}/hesaplayici/"` ve arama butonu `href="{{ ep }}/fiyatlar/#filtreler"` oldu.
+   - `gpu.html`: filtre formu `action="/gpu-maliyetleri/"` olarak düzeltildi.
+   - `export_static.py`: `_finalize_pages()` artık `#anchor` içeren iç bağlantılarda da eğik çizgiyi normalize ediyor.
+3. **`hreflang`, H1, EN iç linkleme ve Türkçe karakterler:**
+   - `render.py`: `_hreflang_pairs()` artık `currency` bilgisini de alıyor (`/try/` ve `/en/try/` self-referencing).
+   - `export_static.py`: `/gpu/<slug>/` sayfalarındaki hatalı `/gpu-maliyetleri/` `hreflang` etiketleri kaldırıldı; `/karsilastir/<slug>/` ve `/en/karsilastir/<slug>/` sayfalarına karşılıklı `hreflang` ve özgün `<h1>` (`vs`) eklendi; Türkçe karakterler düzeltildi.
+   - `base.html` ve `provider.html`: EN sayfalarda menü/footer/CTA bağlantıları `/en/` önekiyle bağlanıyor; `WebSite` JSON-LD `inLanguage` dile duyarlı (`en-US` / `tr-TR`).
+4. **Gerçek `<lastmod>` tarihleri:**
+   - `routes.py` `sitemap()`: model slug'ı, GPU ailesi, rehber ve sabit sayfalar için ayrı gerçek `lastmod` tarihleri kullanılıyor.
+

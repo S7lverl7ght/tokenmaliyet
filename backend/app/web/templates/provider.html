@@ -8,7 +8,7 @@
   <header class="page-head">
     <nav aria-label="{{ 'Breadcrumb' if lang == 'en' else 'Sayfa yolu' }}">
       <ol class="breadcrumb">
-        <li><a href="/fiyatlar/">{{ 'Prices' if lang == 'en' else 'Fiyatlar' }}</a></li>
+        <li><a href="{{ '/en' if lang == 'en' else '' }}/fiyatlar/">{{ 'Prices' if lang == 'en' else 'Fiyatlar' }}</a></li>
         <li aria-current="page">{{ provider.name }}</li>
       </ol>
     </nav>
@@ -114,8 +114,8 @@
       </p>
       {% endif %}
       <p class="mt-4">
-        <a class="btn" href="/hesaplayici/">{{ 'Open monthly calculator' if lang == 'en' else 'Aylık hesaplayıcıyı aç' }}</a>
-        <a class="btn btn-secondary" href="/fiyatlar/" style="margin-left:var(--sp-2)">{{ 'All providers' if lang == 'en' else 'Tüm sağlayıcılar' }}</a>
+        <a class="btn" href="{{ '/en' if lang == 'en' else '' }}/hesaplayici/">{{ 'Open monthly calculator' if lang == 'en' else 'Aylık hesaplayıcıyı aç' }}</a>
+        <a class="btn btn-secondary" href="{{ '/en' if lang == 'en' else '' }}/fiyatlar/" style="margin-left:var(--sp-2)">{{ 'All providers' if lang == 'en' else 'Tüm sağlayıcılar' }}</a>
       </p>
     </div>
     <aside style="grid-column:span 4" class="surface surface-pad">

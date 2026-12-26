@@ -347,7 +347,7 @@ def test_api_docs_page_exists():
 def test_footer_links_to_real_api_page():
     """/docs olu baglantisi yerine gercek sayfaya baglanti verilmeli."""
     base = (ROOT / "backend" / "app" / "web" / "templates" / "base.html").read_text(encoding="utf-8")
-    assert 'href="/api-dokumantasyon"' in base
+    assert 'href="/api-dokumantasyon/"' in base
     about = (ROOT / "backend" / "app" / "web" / "templates" / "about.html").read_text(encoding="utf-8")
     assert 'href="/api-dokumantasyon"' in about
 

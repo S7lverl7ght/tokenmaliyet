@@ -239,7 +239,7 @@ def test_legal_pages_exist(client):
 
 def test_footer_has_legal_links(client):
     body = client.get("/fiyatlar").text
-    for link in ("/gizlilik", "/iletisim", "/duzeltmeler"):
+    for link in ("/gizlilik/", "/iletisim/", "/duzeltmeler/"):
         assert f'href="{link}"' in body
 
 

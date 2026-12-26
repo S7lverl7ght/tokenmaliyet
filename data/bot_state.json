@@ -1,27 +1,27 @@
 {
-  "last_run": "2026-12-26T18:50:31.220565+00:00",
+  "last_run": "2026-12-26T23:39:10.747763+00:00",
   "last_summary": {
-    "started_at": "2026-12-26T18:49:16.704790+00:00",
+    "started_at": "2026-12-26T23:38:00.427989+00:00",
     "only": null,
     "tokens": {
-      "parsed": 1574,
-      "new": 1574,
+      "parsed": 1577,
+      "new": 1577,
       "failed": []
     },
     "qa": {
-      "passed": 1516,
+      "passed": 1519,
       "failed": 58
     },
     "approval": {
-      "approved": 1516,
+      "approved": 1519,
       "held_for_review": 0
     },
     "gpu": {
-      "quotes": 156,
-      "new": 142,
+      "quotes": 155,
+      "new": 141,
       "failed": []
     },
-    "finished_at": "2026-12-26T18:50:31.220565+00:00"
+    "finished_at": "2026-12-26T23:39:10.747763+00:00"
   },
-  "runs": 263
+  "runs": 264
 }
